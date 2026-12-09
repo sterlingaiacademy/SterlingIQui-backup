@@ -447,6 +447,7 @@
       let conversation = [];
       let uploadedImages = [];
       let lastAssistantReply = "";
+      let historyId = null; // My Work entry for this conversation
       let batchRecords = [];
 
       sheetImagesInput.addEventListener("change", async (e) => {
@@ -565,6 +566,7 @@
           conversation.push({ role: "assistant", content: reply });
           lastAssistantReply = reply;
           appendMessage("assistant", reply);
+          saveToMyWork(reply);
           recordBatchResult(reply);
           updateExportButtons();
         } catch (err) {
@@ -605,6 +607,8 @@
 
         const userText = promptParts.join("\n\n");
         conversation = [{ role: "user", content: userText }];
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         evalThread.innerHTML = "";
         appendMessage("user", userText);
         sendEvaluation();
@@ -645,6 +649,8 @@
       }
 
       nextStudentBtn.addEventListener("click", () => {
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         document.getElementById("studentInput").value = "";
         document.getElementById("answerSheetInput").value = "";
         sheetImagesInput.value = "";
@@ -679,6 +685,8 @@
       });
 
       resetEvalBtn.addEventListener("click", () => {
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         conversation = [];
         lastAssistantReply = "";
         evalThread.innerHTML = "";
@@ -798,6 +806,39 @@
           doc.save(`${student}-evaluation.pdf`);
         }
       });
+
+      // ---------- My Work (saved history) ----------
+      const HISTORY_FIELDS = ["studentInput","subjectInput","evalMarksInput","modeSelect","qPaperInput","rubricInput","answerSheetInput"];
+      function val(id) {
+        const el = document.getElementById(id);
+        return el ? String(el.value || "").trim() : "";
+      }
+      async function saveToMyWork(reply) {
+        historyId = await SterlingHistory.save({
+          id: historyId,
+          tool: "evaluator",
+          title: [val("studentInput") || "Student", val("subjectInput")].filter(Boolean).join(" · "),
+          summary: reply,
+          state: { conversation, lastAssistantReply, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
+        });
+      }
+      (async function reopenFromMyWork() {
+        const openId = SterlingHistory.openIdFromUrl();
+        if (!openId) return;
+        const item = await SterlingHistory.get(openId).catch(() => null);
+        if (!item || item.tool !== "evaluator") {
+          appendMessage("error", "That saved item could not be found in this browser.");
+          return;
+        }
+        const st = item.state || {};
+        SterlingHistory.restoreFields(st.fields);
+        conversation = Array.isArray(st.conversation) ? st.conversation : [];
+        lastAssistantReply = st.lastAssistantReply || "";
+        historyId = item.id;
+        evalThread.innerHTML = "";
+        conversation.forEach((m) => appendMessage(m.role === "assistant" ? "assistant" : "user", m.content));
+        updateExportButtons();
+      })();
     })();
   </script>
 </body>

@@ -49,8 +49,18 @@
     .trust-item p { font: 400 15px/1.5 var(--font-sans); color: var(--ink-soft); margin: 0; }
     .trust-item code { font: 600 13px/1 var(--font-sans); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; color: #8a6420; }
 
+    .dash-recent { margin-top: 8px; }
+    .recent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .recent-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: inherit; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .recent-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-soft); }
+    .recent-kind { font: 600 12px/1 var(--font-sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--gold); }
+    .recent-title { font: 600 16px/1.35 var(--font-sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-when { font: 400 14px/1 var(--font-sans); color: var(--ink-muted); }
+    .dash-section-link { margin-left: auto; font: 600 15px/1 var(--font-sans); color: var(--navy); text-decoration: none; }
+    .dash-section-link:hover { text-decoration: underline; }
+
     @media (max-width: 1000px) {
-      .dash-grid, .dash-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dash-grid, .dash-trust, .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .dash-hero { flex-direction: column; align-items: flex-start; }
       .dash-title { font-size: 42px; }
     }
@@ -96,6 +106,15 @@
         {"href": "/math-explorer", "icon": "math", "name": "Math Explorer", "desc": "Type any math topic to show where real companies use it, with a worked example and a discussion question.", "time": "Instant for 28 topics"},
       ]},
     ] %}
+
+
+    <section class="dash-section dash-recent" id="recentSection" aria-labelledby="sec-recent" hidden>
+      <div class="dash-section-head">
+        <h2 class="dash-section-title" id="sec-recent">Continue where you left off</h2>
+        <a class="dash-section-link" href="/my-work">All my work →</a>
+      </div>
+      <div class="recent-grid" id="recentGrid"></div>
+    </section>
 
     {% for section in SECTIONS %}
     <section class="dash-section" aria-labelledby="sec-{{ section.cls }}">
@@ -155,6 +174,22 @@
           box.classList.add("off");
           text.textContent = "Can't reach the server";
         });
+
+      if (window.SterlingHistory) {
+        var H = window.SterlingHistory;
+        var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+        H.list().then(function (items) {
+          if (!items.length) return;
+          document.getElementById("recentGrid").innerHTML = items.slice(0, 3).map(function (it) {
+            var tool = H.TOOLS[it.tool] || { label: it.tool };
+            return '<a class="recent-card" href="' + esc(H.openUrl(it)) + '">' +
+              '<span class="recent-kind">' + esc(tool.label) + '</span>' +
+              '<span class="recent-title" title="' + esc(it.title) + '">' + esc(it.title) + '</span>' +
+              '<span class="recent-when">' + esc(H.formatWhen(it.updatedAt)) + '</span></a>';
+          }).join("");
+          document.getElementById("recentSection").hidden = false;
+        }).catch(function () {});
+      }
     })();
   </script>
 </body>

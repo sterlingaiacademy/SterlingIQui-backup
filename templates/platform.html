@@ -605,6 +605,7 @@
       let conversation = [];
       let lastReply = "";
       let lastMeta = null;
+      let historyId = null; // My Work entry for this conversation
 
       const QUICK_TASKS = {
         auto: [
@@ -809,6 +810,7 @@
           lastMeta = data;
           conversation.push({ role: "assistant", content: lastReply });
           appendMessage("assistant", lastReply, data);
+          saveToMyWork();
           setActionsEnabled(true);
         } catch (err) {
           appendMessage("error", `Network error: ${err.message}`);
@@ -827,6 +829,8 @@
       }
 
       resetPlatBtn.addEventListener("click", () => {
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         conversation = [];
         lastReply = "";
         lastMeta = null;
@@ -872,6 +876,8 @@
             lastReply = item.content;
             lastMeta = { agent: { name: item.agentName, module: item.module }, tools_used: item.tools || [] };
             conversation = [{ role: "assistant", content: lastReply }];
+            historyId = null;
+            SterlingHistory.clearOpenParam();
             platThread.innerHTML = "";
             appendMessage("assistant", lastReply, lastMeta);
             setActionsEnabled(true);
@@ -1015,6 +1021,42 @@
         copyBtn.textContent = "Copied!";
         setTimeout(() => { copyBtn.textContent = orig; }, 1400);
       });
+
+      // ---------- My Work (saved history) ----------
+      const HISTORY_FIELDS = ["progSelect", "subjInput", "unitInput", "topicInput", "indianToggle", "mathExprInput"];
+      async function saveToMyWork() {
+        const firstAsk = (conversation.find((m) => m.role === "user") || {}).content || "";
+        const agentName = lastMeta && lastMeta.agent ? lastMeta.agent.name : "";
+        const topic = document.getElementById("topicInput").value.trim();
+        historyId = await SterlingHistory.save({
+          id: historyId,
+          tool: "platform",
+          title: [agentName, topic || SterlingHistory.firstLine(firstAsk, 70)].filter(Boolean).join(" · ") || "Teaching assistant",
+          summary: lastReply,
+          state: { conversation, lastReply, lastMeta, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
+        });
+      }
+      (async function reopenFromMyWork() {
+        const openId = SterlingHistory.openIdFromUrl();
+        if (!openId) return;
+        const item = await SterlingHistory.get(openId).catch(() => null);
+        if (!item || item.tool !== "platform") {
+          appendMessage("error", "That saved item could not be found in this browser.");
+          return;
+        }
+        const st = item.state || {};
+        SterlingHistory.restoreFields(st.fields);
+        conversation = Array.isArray(st.conversation) ? st.conversation : [];
+        lastReply = st.lastReply || "";
+        lastMeta = st.lastMeta || null;
+        historyId = item.id;
+        platThread.innerHTML = "";
+        conversation.forEach((m, i) => {
+          const isLast = i === conversation.length - 1;
+          appendMessage(m.role === "assistant" ? "assistant" : "user", m.content, isLast ? lastMeta : null);
+        });
+        setActionsEnabled(Boolean(lastReply));
+      })();
     })();
   </script>
 </body>

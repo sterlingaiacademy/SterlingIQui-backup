@@ -416,6 +416,7 @@
 
       let conversation = [];
       let lastAssistantReply = "";
+      let historyId = null; // My Work entry for this conversation
 
       // Pre-fill if handed off from Faculty Platform
       try {
@@ -470,6 +471,7 @@
           conversation.push({ role: "assistant", content: reply });
           lastAssistantReply = reply;
           appendMessage("assistant", reply);
+          saveToMyWork(reply);
           updateExportButtons();
         } catch (err) {
           appendMessage("error", `Network error: ${err.message}`);
@@ -502,6 +504,8 @@
 
         const userText = promptLines.join("\n\n");
         conversation = [{ role: "user", content: userText }];
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         ciaThread.innerHTML = "";
         appendMessage("user", userText);
         sendConversation();
@@ -518,6 +522,8 @@
       });
 
       resetPaperBtn.addEventListener("click", () => {
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         conversation = [];
         lastAssistantReply = "";
         ciaThread.innerHTML = "";
@@ -825,6 +831,39 @@
           win.print();
         }
       });
+
+      // ---------- My Work (saved history) ----------
+      const HISTORY_FIELDS = ["deptInput","courseInput","unitInput","cosInput","marksInput","durationInput","formatInput","notesInput","studentOnlyCheck"];
+      function val(id) {
+        const el = document.getElementById(id);
+        return el ? String(el.value || "").trim() : "";
+      }
+      async function saveToMyWork(reply) {
+        historyId = await SterlingHistory.save({
+          id: historyId,
+          tool: "cia",
+          title: [val("courseInput"), val("unitInput")].filter(Boolean).join(" · ") || "Question paper",
+          summary: reply,
+          state: { conversation, lastAssistantReply, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
+        });
+      }
+      (async function reopenFromMyWork() {
+        const openId = SterlingHistory.openIdFromUrl();
+        if (!openId) return;
+        const item = await SterlingHistory.get(openId).catch(() => null);
+        if (!item || item.tool !== "cia") {
+          appendMessage("error", "That saved item could not be found in this browser.");
+          return;
+        }
+        const st = item.state || {};
+        SterlingHistory.restoreFields(st.fields);
+        conversation = Array.isArray(st.conversation) ? st.conversation : [];
+        lastAssistantReply = st.lastAssistantReply || "";
+        historyId = item.id;
+        ciaThread.innerHTML = "";
+        conversation.forEach((m) => appendMessage(m.role === "assistant" ? "assistant" : "user", m.content));
+        updateExportButtons();
+      })();
     })();
   </script>
 </body>

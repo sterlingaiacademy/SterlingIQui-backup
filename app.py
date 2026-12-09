@@ -97,6 +97,11 @@ def index():
     return render_template("dashboard.html")
 
 
+@app.route("/my-work")
+def my_work():
+    return render_template("my_work.html")
+
+
 @app.route("/math-explorer")
 def math_explorer_page():
     return render_template("index.html")

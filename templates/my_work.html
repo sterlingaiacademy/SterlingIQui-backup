@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+{% from "_site_nav.html" import site_nav %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Work — STERLING IQ Faculty Tools</title>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    body { overflow-y: auto; }
+    .mw { max-width: 1080px; margin: 0 auto; padding: 44px 32px 64px; }
+    .mw-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .mw-title { font: 400 46px/1.05 var(--font-serif); color: var(--ink); margin: 0 0 10px; }
+    .mw-sub { font: 400 16px/1.55 var(--font-sans); color: var(--ink-soft); margin: 0; max-width: 640px; }
+
+    .mw-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+    .mw-tools[hidden] { display: none; }
+    .mw-search { flex: 1 1 260px; min-width: 220px; padding: 11px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); font: 400 15px/1.3 var(--font-sans); color: var(--ink); }
+    .mw-search:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .mw-chip { padding: 9px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font: 500 14px/1 var(--font-sans); color: var(--ink-soft); cursor: pointer; }
+    .mw-chip:hover { border-color: var(--border-strong); color: var(--ink); }
+    .mw-chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .mw-chip .n { opacity: 0.7; margin-left: 4px; }
+
+    .mw-list { display: flex; flex-direction: column; gap: 12px; }
+    .mw-day { font: 600 13px/1 var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); margin: 18px 0 2px; }
+    .mw-item { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); }
+    .mw-item:hover { border-color: var(--border-strong); }
+    .mw-kind { display: inline-block; font: 600 12px/1 var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; background: rgba(30, 58, 95, 0.08); color: var(--navy); margin-right: 8px; }
+    .mw-kind.assess { background: var(--gold-soft); color: #8a6420; }
+    .mw-when { font: 400 14px/1 var(--font-sans); color: var(--ink-muted); }
+    .mw-name { font: 600 18px/1.35 var(--font-sans); color: var(--ink); margin: 8px 0 4px; }
+    .mw-name a { color: inherit; text-decoration: none; }
+    .mw-name a:hover { text-decoration: underline; }
+    .mw-summary { font: 400 15px/1.5 var(--font-sans); color: var(--ink-soft); margin: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .mw-actions { display: flex; gap: 8px; }
+    .mw-btn { padding: 10px 16px; border-radius: 10px; font: 600 14px/1 var(--font-sans); cursor: pointer; text-decoration: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); }
+    .mw-btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .mw-btn.primary:hover { filter: brightness(1.1); }
+    .mw-btn.danger:hover { border-color: #b4493a; color: #b4493a; }
+
+    .mw-empty { padding: 48px 24px; text-align: center; background: var(--surface-subtle); border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); }
+    .mw-empty h2 { font: 600 20px/1.3 var(--font-sans); color: var(--ink); margin: 0 0 8px; }
+    .mw-empty p { font: 400 15px/1.55 var(--font-sans); color: var(--ink-soft); margin: 0 auto 18px; max-width: 520px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .mw-note { margin-top: 28px; font: 400 14px/1.5 var(--font-sans); color: var(--ink-muted); }
+  </style>
+</head>
+<body>
+  {{ site_nav("mywork") }}
+
+  <main class="mw" id="main">
+    <section class="mw-head">
+      <div>
+        <h1 class="mw-title">My Work</h1>
+        <p class="mw-sub">Every slide deck, question paper, marking report and feedback draft you make is saved here automatically. Open one to keep editing or download it again.</p>
+      </div>
+    </section>
+
+    <div class="mw-tools" id="mwTools" hidden>
+      <label class="visually-hidden" for="mwSearch">Search my work</label>
+      <input class="mw-search" id="mwSearch" type="search" placeholder="Search by title, subject or student…" autocomplete="off" />
+      <div id="mwChips" style="display:flex;flex-wrap:wrap;gap:8px;" role="group" aria-label="Filter by tool"></div>
+    </div>
+
+    <div class="mw-list" id="mwList" aria-live="polite"></div>
+
+    <p class="mw-note">Saved only in this browser on this computer. Clearing your browser data removes it. The latest 300 items are kept.</p>
+  </main>
+
+  <script>
+    (function () {
+      const H = window.SterlingHistory;
+      const listEl = document.getElementById("mwList");
+      const toolsEl = document.getElementById("mwTools");
+      const chipsEl = document.getElementById("mwChips");
+      const searchEl = document.getElementById("mwSearch");
+      const ASSESS = new Set(["cia", "evaluator", "feedback"]);
+
+      let items = [];
+      let filter = "all";
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function dayLabel(ts) {
+        const d = new Date(ts);
+        const today = new Date();
+        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+        if (ts >= start) return "Today";
+        if (ts >= start - 86400000) return "Yesterday";
+        if (ts >= start - 6 * 86400000) return "Earlier this week";
+        return d.toLocaleDateString([], { month: "long", year: "numeric" });
+      }
+
+      function renderChips() {
+        const counts = {};
+        items.forEach((it) => { counts[it.tool] = (counts[it.tool] || 0) + 1; });
+        const chips = [["all", "All", items.length]].concat(
+          Object.entries(H.TOOLS).filter(([k]) => counts[k]).map(([k, t]) => [k, t.label, counts[k]])
+        );
+        chipsEl.innerHTML = chips
+          .map(([k, label, n]) => `<button class="mw-chip" type="button" data-k="${k}" aria-pressed="${filter === k}">${esc(label)}<span class="n">${n}</span></button>`)
+          .join("");
+        chipsEl.querySelectorAll(".mw-chip").forEach((b) =>
+          b.addEventListener("click", () => { filter = b.dataset.k; renderChips(); renderList(); })
+        );
+      }
+
+      function renderList() {
+        if (!items.length) {
+          toolsEl.hidden = true;
+          listEl.innerHTML = `
+            <div class="mw-empty">
+              <h2>Nothing saved yet</h2>
+              <p>Make a question paper, slide deck or marking report and it will appear here automatically, ready to reopen.</p>
+              <a class="mw-btn primary" href="/">Go to Home</a>
+            </div>`;
+          return;
+        }
+        toolsEl.hidden = false;
+        const q = searchEl.value.trim().toLowerCase();
+        const shown = items.filter((it) =>
+          (filter === "all" || it.tool === filter) &&
+          (!q || `${it.title} ${it.summary}`.toLowerCase().includes(q))
+        );
+        if (!shown.length) {
+          listEl.innerHTML = `<div class="mw-empty"><h2>No matches</h2><p>Try a different word, or choose “All”.</p></div>`;
+          return;
+        }
+        let lastDay = "";
+        listEl.innerHTML = shown.map((it) => {
+          const day = dayLabel(it.updatedAt);
+          const head = day !== lastDay ? `<h2 class="mw-day">${esc(day)}</h2>` : "";
+          lastDay = day;
+          const tool = H.TOOLS[it.tool] || { label: it.tool };
+          const url = H.openUrl(it);
+          return `${head}
+            <article class="mw-item">
+              <div>
+                <span class="mw-kind ${ASSESS.has(it.tool) ? "assess" : ""}">${esc(tool.label)}</span>
+                <span class="mw-when">${esc(H.formatWhen(it.updatedAt))}</span>
+                <h3 class="mw-name"><a href="${esc(url)}">${esc(it.title)}</a></h3>
+                <p class="mw-summary">${esc(it.summary)}</p>
+              </div>
+              <div class="mw-actions">
+                <a class="mw-btn primary" href="${esc(url)}">Open</a>
+                <button class="mw-btn danger" type="button" data-del="${esc(it.id)}" aria-label="Delete ${esc(it.title)}">Delete</button>
+              </div>
+            </article>`;
+        }).join("");
+        listEl.querySelectorAll("[data-del]").forEach((b) =>
+          b.addEventListener("click", async () => {
+            const it = items.find((x) => x.id === b.dataset.del);
+            if (!it || !confirm(`Delete “${it.title}”? This cannot be undone.`)) return;
+            await H.remove(it.id);
+            items = items.filter((x) => x.id !== it.id);
+            if (filter !== "all" && !items.some((x) => x.tool === filter)) filter = "all";
+            renderChips();
+            renderList();
+          })
+        );
+      }
+
+      searchEl.addEventListener("input", renderList);
+
+      H.list()
+        .then((all) => { items = all; renderChips(); renderList(); })
+        .catch(() => {
+          listEl.innerHTML = `<div class="mw-empty"><h2>Can't open saved work</h2><p>This browser is blocking storage (for example a private window). Saved work needs a normal browser window.</p></div>`;
+        });
+    })();
+  </script>
+</body>
+</html>

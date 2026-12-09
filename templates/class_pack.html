@@ -117,6 +117,8 @@
 
       let currentPack = null;
       let activeView = "lesson";
+      let historyId = null; // My Work entry for this pack
+      const HISTORY_FIELDS = ["cpProg", "cpDuration", "cpSubject", "cpTopic", "cpCos", "cpIndian"];
 
       function renderView() {
         if (!currentPack) return;
@@ -173,6 +175,13 @@
             return;
           }
           currentPack = data.pack;
+          historyId = await SterlingHistory.save({
+            id: null,
+            tool: "classpack",
+            title: [document.getElementById("cpSubject").value.trim(), document.getElementById("cpTopic").value.trim()].filter(Boolean).join(" · ") || "Class pack",
+            summary: currentPack.lesson_plan_markdown || "",
+            state: { pack: currentPack, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
+          });
           dlLessonDocx.disabled = false;
           dlClassPptx.disabled = false;
           dlScriptPdf.disabled = false;
@@ -282,6 +291,25 @@
         }
         savePdfLines("exit-quiz-and-key.pdf", "5-Minute Exit Quiz", blocks);
       });
+
+      // ---------- My Work (reopen a saved pack) ----------
+      (async function reopenFromMyWork() {
+        const openId = SterlingHistory.openIdFromUrl();
+        if (!openId) return;
+        const item = await SterlingHistory.get(openId).catch(() => null);
+        if (!item || item.tool !== "classpack" || !(item.state || {}).pack) {
+          preview.textContent = "That saved class pack could not be found in this browser.";
+          return;
+        }
+        SterlingHistory.restoreFields(item.state.fields);
+        currentPack = item.state.pack;
+        historyId = item.id;
+        dlLessonDocx.disabled = false;
+        dlClassPptx.disabled = false;
+        dlScriptPdf.disabled = false;
+        dlQuizPdf.disabled = false;
+        renderView();
+      })();
     })();
   </script>
 </body>

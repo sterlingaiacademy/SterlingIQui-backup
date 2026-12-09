@@ -465,6 +465,7 @@
       let conversation = [];
       let uploadedImages = [];
       let lastAssistantReply = "";
+      let historyId = null; // My Work entry for this conversation
 
       tabDraftBtn.addEventListener("click", () => {
         tabDraftBtn.classList.add("active");
@@ -547,6 +548,7 @@
           conversation.push({ role: "assistant", content: reply });
           lastAssistantReply = reply;
           appendMessage("assistant", reply);
+          saveToMyWork(reply);
           updateExportButtons();
         } catch (err) {
           appendMessage("error", `Network error: ${err.message}`);
@@ -580,6 +582,8 @@
 
         const userText = parts.join("\n\n");
         conversation = [{ role: "user", content: userText }];
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         fbThread.innerHTML = "";
         appendMessage("user", userText);
         sendRequest();
@@ -604,6 +608,8 @@
 
         const userText = lines.join("\n\n");
         conversation = [{ role: "user", content: userText }];
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         fbThread.innerHTML = "";
         appendMessage("user", userText);
         sendRequest();
@@ -620,6 +626,8 @@
       });
 
       resetBtn.addEventListener("click", () => {
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         conversation = [];
         lastAssistantReply = "";
         fbThread.innerHTML = "";
@@ -673,6 +681,39 @@
           doc.save("feedback-draft.pdf");
         }
       });
+
+      // ---------- My Work (saved history) ----------
+      const HISTORY_FIELDS = ["rollInput","wordLimitInput","rubricInput","studentAnswerInput","makeStepSelect","makeSubjectInput","makeNotesInput"];
+      function val(id) {
+        const el = document.getElementById(id);
+        return el ? String(el.value || "").trim() : "";
+      }
+      async function saveToMyWork(reply) {
+        historyId = await SterlingHistory.save({
+          id: historyId,
+          tool: "feedback",
+          title: "Feedback · " + (SterlingHistory.firstLine((conversation[0] || {}).content) || "draft"),
+          summary: reply,
+          state: { conversation, lastAssistantReply, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
+        });
+      }
+      (async function reopenFromMyWork() {
+        const openId = SterlingHistory.openIdFromUrl();
+        if (!openId) return;
+        const item = await SterlingHistory.get(openId).catch(() => null);
+        if (!item || item.tool !== "feedback") {
+          appendMessage("error", "That saved item could not be found in this browser.");
+          return;
+        }
+        const st = item.state || {};
+        SterlingHistory.restoreFields(st.fields);
+        conversation = Array.isArray(st.conversation) ? st.conversation : [];
+        lastAssistantReply = st.lastAssistantReply || "";
+        historyId = item.id;
+        fbThread.innerHTML = "";
+        conversation.forEach((m) => appendMessage(m.role === "assistant" ? "assistant" : "user", m.content));
+        updateExportButtons();
+      })();
     })();
   </script>
 </body>

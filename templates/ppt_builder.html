@@ -435,6 +435,7 @@
       let firstRequest = "";
       let currentDeck = null;
       let deckView = null;
+      let historyId = null; // My Work entry for this deck
       let controller = null;
       let statusEl = null;
       let statusTimer = null;
@@ -603,6 +604,7 @@
             conversation = [];
             hideStatus();
             renderDeck(currentDeck, edited);
+            saveToMyWork();
             dlPptxBtn.disabled = false;
             dlScriptPdfBtn.disabled = false;
           } else {
@@ -619,6 +621,8 @@
       }
 
       function startFresh() {
+        historyId = null;
+        SterlingHistory.clearOpenParam();
         conversation = [];
         firstRequest = "";
         currentDeck = null;
@@ -790,6 +794,37 @@ ${slides}${refs}
           setTimeout(() => frame.remove(), 60000);
         }, 250);
       });
+
+      // ---------- My Work (saved history) ----------
+      const HISTORY_FIELDS = ["progSelect", "durationInput", "subjectInput", "topicInput", "promptInput"];
+      async function saveToMyWork() {
+        if (!currentDeck) return;
+        const slides = (currentDeck.slides || []).map((s) => s.title).filter(Boolean);
+        historyId = await SterlingHistory.save({
+          id: historyId,
+          tool: "ppt",
+          title: currentDeck.deck_title || "Class presentation",
+          summary: `${(currentDeck.slides || []).length} slides: ${slides.join(" · ")}`,
+          state: { deck: currentDeck, firstRequest, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
+        });
+      }
+      (async function reopenFromMyWork() {
+        const openId = SterlingHistory.openIdFromUrl();
+        if (!openId) return;
+        const item = await SterlingHistory.get(openId).catch(() => null);
+        if (!item || item.tool !== "ppt" || !(item.state || {}).deck) {
+          appendChat("error", "That saved deck could not be found in this browser.");
+          return;
+        }
+        SterlingHistory.restoreFields(item.state.fields);
+        currentDeck = item.state.deck;
+        firstRequest = item.state.firstRequest || "";
+        historyId = item.id;
+        pptThread.innerHTML = "";
+        renderDeck(currentDeck, false);
+        dlPptxBtn.disabled = false;
+        dlScriptPdfBtn.disabled = false;
+      })();
     })();
   </script>
 </body>

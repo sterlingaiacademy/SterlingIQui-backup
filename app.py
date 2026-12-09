@@ -101,6 +101,11 @@ def index():
     return render_template("dashboard.html")
 
 
+@app.route("/setup")
+def setup_page():
+    return render_template("setup.html")
+
+
 @app.route("/my-work")
 def my_work():
     return render_template("my_work.html")
@@ -146,7 +151,7 @@ def class_pack_api():
     data = request.get_json(silent=True) or {}
     try:
         res = generate_class_pack(
-            programme=(data.get("programme") or "MBA").strip(),
+            programme=(data.get("programme") or "Not specified").strip(),
             subject=(data.get("subject") or "").strip(),
             topic=(data.get("topic") or "").strip(),
             duration=str(data.get("duration") or "60").strip(),
@@ -243,7 +248,7 @@ def platform_export_pptx():
     data = request.get_json(silent=True) or {}
     content = (data.get("content") or "").strip()
     title = (data.get("title") or "Faculty Teaching Deck").strip()
-    subtitle = (data.get("subtitle") or "STERLING IQ · Management Education").strip()
+    subtitle = (data.get("subtitle") or "STERLING IQ").strip()
 
     if not content:
         return jsonify({"error": "No content to export."}), 400
@@ -261,7 +266,7 @@ def export_docx():
     data = request.get_json(silent=True) or {}
     content = (data.get("content") or "").strip()
     title = (data.get("title") or "Sterling AI Faculty Output").strip()
-    subtitle = (data.get("subtitle") or "STERLING IQ · Management Education").strip()
+    subtitle = (data.get("subtitle") or "STERLING IQ").strip()
 
     if not content:
         return jsonify({"error": "No content to export."}), 400

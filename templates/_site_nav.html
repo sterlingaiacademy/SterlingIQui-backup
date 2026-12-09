@@ -7,18 +7,18 @@
 #}
 {% set NAV_GROUPS = [
   {"id": "prepare", "label": "Prepare", "items": [
-    {"id": "ppt", "href": "/ppt-builder", "title": "Slides & Teaching Script", "desc": "PowerPoint with speaker notes"},
-    {"id": "classpack", "href": "/class-pack", "title": "Class Pack", "desc": "Lesson plan, slides, script and quiz"},
-    {"id": "platform", "href": "/platform", "title": "AI Teaching Assistant", "desc": "Cases, activities, assignments, course plans"},
+    {"id": "classpack", "href": "/class-pack", "title": "Class Pack", "desc": "Lesson plan, slides, script and quiz in one go"},
+    {"id": "ppt", "href": "/ppt-builder", "title": "Slides & Teaching Script", "desc": "A detailed deck you can refine by chatting"},
+    {"id": "platform", "href": "/platform", "title": "Teaching Assistant", "desc": "Case studies, activities, assignments, course plans"},
   ]},
   {"id": "assess", "label": "Assess", "items": [
-    {"id": "cia", "href": "/cia-setter", "title": "Question Paper", "desc": "CIA paper with answer key"},
-    {"id": "evaluator", "href": "/answer-evaluator", "title": "Mark Answer Sheets", "desc": "Marks per question against your key"},
-    {"id": "feedback", "href": "/feedback-automation", "title": "Feedback Drafts", "desc": "Rubric comments for you to approve"},
+    {"id": "cia", "href": "/cia-setter", "title": "Question Paper", "desc": "Internal test paper with answer key"},
+    {"id": "evaluator", "href": "/answer-evaluator", "title": "Mark Answer Sheets", "desc": "One student or the whole class"},
+    {"id": "feedback", "href": "/feedback-automation", "title": "Assignment Feedback", "desc": "Rubric comments, no marks"},
   ]},
   {"id": "inclass", "label": "In class", "items": [
     {"id": "simulator", "href": "/simulator", "title": "Business Simulator", "desc": "Teams compete live on the projector"},
-    {"id": "explorer", "href": "/math-explorer", "title": "Math Explorer", "desc": "Where any math topic is used in business"},
+    {"id": "explorer", "href": "/math-explorer", "title": "Math in Business", "desc": "Where a maths topic is used in real companies"},
   ]},
 ] %}
 
@@ -35,7 +35,7 @@
     <a class="site-menu-link{% if active == 'home' %} is-active{% endif %}" href="/"{% if active == 'home' %} aria-current="page"{% endif %}>Home</a>
     {% for group in NAV_GROUPS %}
       {% set current = group['items'] | selectattr('id', 'equalto', active) | list %}
-      <div class="site-group" data-site-group>
+      <div class="site-group" data-site-group data-tool-group>
         <button class="site-menu-link site-group-btn{% if current %} is-active{% endif %}" type="button"
                 aria-expanded="false" aria-controls="site-menu-{{ group['id'] }}">
           {{ group['label'] }}{% if current %}<span class="site-current"> · {{ current[0]['title'] }}</span>{% endif %}
@@ -43,7 +43,7 @@
         </button>
         <div class="site-dropdown" id="site-menu-{{ group['id'] }}" hidden>
           {% for item in group['items'] %}
-            <a class="site-dropdown-item{% if item['id'] == active %} is-active{% endif %}" href="{{ item['href'] }}"{% if item['id'] == active %} aria-current="page"{% endif %}>
+            <a class="site-dropdown-item{% if item['id'] == active %} is-active{% endif %}" data-tool="{{ item['id'] }}" href="{{ item['href'] }}"{% if item['id'] == active %} aria-current="page"{% endif %}>
               <span class="site-dropdown-title">{{ item['title'] }}</span>
               <span class="site-dropdown-desc">{{ item['desc'] }}</span>
             </a>
@@ -52,12 +52,18 @@
       </div>
     {% endfor %}
     <a class="site-menu-link{% if active == 'mywork' %} is-active{% endif %}" href="/my-work"{% if active == 'mywork' %} aria-current="page"{% endif %}>My Work</a>
+    <a class="site-menu-link site-setup-link{% if active == 'setup' %} is-active{% endif %}" href="/setup" title="College name, department, programmes and which tools to show"{% if active == 'setup' %} aria-current="page"{% endif %}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>Setup</span>
+    </a>
   </nav>
 
   <div class="site-page-actions">{% if caller %}{{ caller() }}{% endif %}</div>
 </header>
 <link rel="stylesheet" href="{{ url_for('static', filename='site_nav.css') }}" />
 <script src="{{ url_for('static', filename='site_nav.js') }}" defer></script>
+<script src="{{ url_for('static', filename='profile.js') }}"></script>
 <script src="{{ url_for('static', filename='history.js') }}"></script>
+<script src="{{ url_for('static', filename='examples.js') }}" defer></script>
 <script src="{{ url_for('static', filename='word_export.js') }}"></script>
 {%- endmacro %}

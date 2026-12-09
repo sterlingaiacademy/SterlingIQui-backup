@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Faculty AI Platform — STERLING IQ</title>
+  <title>Teaching Assistant — STERLING IQ</title>
   <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -442,37 +442,32 @@
 <body>
   <div class="plat-shell">
     {% call site_nav("platform") %}
-        <button class="nav-btn" id="openSavedBtn" type="button">Saved Prep <span class="nav-count" id="savedCount">0</span></button>
-        <button class="nav-btn subtle" id="resetPlatBtn" type="button">New Session</button>
+        <button class="nav-btn subtle" id="resetPlatBtn" type="button">Start over</button>
     {% endcall %}
 
-    <section class="plat-header">
-      <p class="plat-kicker">Sterling AI Faculty Assistant · Orchestrated Multi-Agent Platform</p>
-      <h1 class="plat-title">AI Teaching Assistant Platform</h1>
+    <section class="plat-header" data-examples="platform">
+      <p class="plat-kicker">Prepare · Teaching Assistant</p>
+      <h1 class="plat-title">Teaching Assistant</h1>
       <p class="plat-sub">
-        Orchestrator routes your request across 6 specialized faculty agents, grounded in your uploaded syllabus (RAG) and external verification tools.
+        Fill in your class details, pick what you need, and click a suggestion or type your own request. You can then refine, present or download the result.
       </p>
     </section>
 
     <!-- Programme Context Bar -->
-    <section class="ctx-bar" aria-label="Programme Context">
+    <section class="ctx-bar" aria-label="Your class">
       <div class="ctx-field">
         <label for="progSelect">Programme</label>
         <select class="plat-select" id="progSelect">
           <option value="MBA" selected>MBA</option>
-          <option value="BBA">BBA</option>
-          <option value="Retail Management">Retail Management</option>
-          <option value="Logistics Management">Logistics Management</option>
-          <option value="Travel & Tourism Management">Travel &amp; Tourism</option>
         </select>
       </div>
       <div class="ctx-field">
         <label for="subjInput">Subject</label>
-        <input class="plat-input" id="subjInput" type="text" placeholder="e.g. Marketing Management / QT" />
+        <input class="plat-input" id="subjInput" type="text" placeholder="e.g. Financial Accounting" />
       </div>
       <div class="ctx-field">
         <label for="unitInput">Unit</label>
-        <input class="plat-input" id="unitInput" type="text" placeholder="e.g. Unit 2: Consumer Behaviour" />
+        <input class="plat-input" id="unitInput" type="text" placeholder="e.g. Unit 2" />
       </div>
       <div class="ctx-field">
         <label for="topicInput">Topic</label>
@@ -488,44 +483,50 @@
       </div>
       <label class="ctx-toggle">
         <input type="checkbox" id="indianToggle" checked />
-        <span>Indian Context (₹)</span>
+        <span title="Use Indian companies and ₹ in examples">Indian examples (₹)</span>
       </label>
     </section>
 
     <div class="plat-grid">
       <!-- Left: Agent Orchestrator Selector + Knowledge Base (RAG) -->
       <aside class="plat-card">
-        <div class="plat-section-title">1. Agent Orchestrator</div>
+        <div class="plat-section-title">1. What do you need?</div>
+        {% set TASKS = {
+          "case_study_finder": ["Find a case study", "Real companies, with source links"],
+          "pedagogy_designer": ["Plan a class activity", "Role-play, game, debate or simulation"],
+          "assignment_designer": ["Design an assignment", "Hard to copy, with rubric and viva"],
+          "course_planner": ["Make a lesson plan", "Timed session or a full unit"],
+          "qt_teaching_agent": ["Solve or explain a maths problem", "Every number checked by Python"],
+          "research_assistant": ["Literature review", "Real research papers and gaps"],
+        } %}
         <div class="agent-list" id="agentList">
           <button class="agent-pill active" type="button" data-agent="auto">
             <div>
-              <span class="agent-pill-name">Auto-Select Agent</span>
-              <span class="agent-pill-desc">Orchestrator picks best agent &amp; tools</span>
+              <span class="agent-pill-name">Anything – the assistant decides</span>
+              <span class="agent-pill-desc">Just type what you need</span>
             </div>
-            <span class="agent-badge">AUTO</span>
           </button>
           {% for agent in agents %}
           <button class="agent-pill" type="button" data-agent="{{ agent.id }}">
             <div>
-              <span class="agent-pill-name">{{ agent.name }}</span>
-              <span class="agent-pill-desc">{{ agent.tools }}</span>
+              <span class="agent-pill-name">{{ TASKS.get(agent.id, [agent.name])[0] }}</span>
+              <span class="agent-pill-desc">{{ TASKS.get(agent.id, ["", agent.description])[1] }}</span>
             </div>
-            <span class="agent-badge">{{ agent.module }}</span>
           </button>
           {% endfor %}
         </div>
-
         <div class="rag-box">
-          <div class="plat-section-title">2. Knowledge Base (RAG)</div>
+          <div class="plat-section-title">2. Your documents <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-muted);">(optional)</span></div>
+          <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 8px;line-height:1.45;">Upload your syllabus or notes (PDF or text) and answers will follow them.</p>
           <div class="rag-upload-row">
             <select class="plat-select" id="docTypeSelect">
-              <option value="syllabus">University Syllabus</option>
-              <option value="template">Academic Template</option>
-              <option value="reference">Approved Textbook / Notes</option>
+              <option value="syllabus">Syllabus</option>
+              <option value="reference">Textbook or notes</option>
+              <option value="template">College format / template</option>
             </select>
             <input id="ragFileInput" type="file" accept=".pdf,.txt,.md" style="font-size:12px;" />
             <div style="display:flex;gap:8px;">
-              <button class="plat-mini-btn" id="uploadDocBtn" type="button" style="flex:1;">Upload to RAG</button>
+              <button class="plat-mini-btn" id="uploadDocBtn" type="button" style="flex:1;">Upload</button>
               <button class="plat-mini-btn" id="clearRagBtn" type="button">Clear</button>
             </div>
           </div>
@@ -538,18 +539,17 @@
       <!-- Right: Faculty Review & Final Output -->
       <section class="plat-card plat-output-card">
         <div class="plat-toolbar">
-          <span class="plat-section-title" style="margin-bottom:0;">Faculty Review &amp; Final Output</span>
+          <span class="plat-section-title" style="margin-bottom:0;">Result</span>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="plat-mini-btn" id="savePrepBtn" type="button" disabled>Save to My Prep</button>
-            <button class="plat-mini-btn" id="sendCiaBtn" type="button" disabled>Send to CIA Setter</button>
+            <button class="plat-mini-btn" id="sendCiaBtn" type="button" disabled title="Open the Question Paper tool with this result as your notes">Make a question paper</button>
             <button class="plat-mini-btn" id="presentBtn" type="button" disabled title="Show this output full-screen in large text for the classroom projector">Present</button>
-            <button class="plat-mini-btn" id="copyBtn" type="button" disabled>Copy Output</button>
+            <button class="plat-mini-btn" id="copyBtn" type="button" disabled>Copy</button>
             <div class="dl-wrap">
-              <button class="plat-mini-btn" id="downloadMenuBtn" type="button" disabled>Download As ▾</button>
+              <button class="plat-mini-btn" id="downloadMenuBtn" type="button" disabled>Download ▾</button>
               <div class="dl-menu hidden" id="downloadMenu">
-                <button class="dl-option" type="button" data-fmt="docx">Word Document (.docx)</button>
-                <button class="dl-option" type="button" data-fmt="pptx">PowerPoint (.pptx)</button>
-                <button class="dl-option" type="button" data-fmt="pdf">PDF Document (.pdf)</button>
+                <button class="dl-option" type="button" data-fmt="docx">Word (.docx)</button>
+                <button class="dl-option" type="button" data-fmt="pptx">PowerPoint slides (.pptx)</button>
+                <button class="dl-option" type="button" data-fmt="pdf">PDF (.pdf)</button>
                 <button class="dl-option" type="button" data-fmt="xlsx">Excel – tables only (.xlsx)</button>
               </div>
             </div>
@@ -558,26 +558,23 @@
 
         <div class="plat-thread" id="platThread">
           <div class="plat-empty" id="platEmpty">
-            <strong>Sterling AI Faculty Platform Ready</strong>
-            Set your Programme Context above, optionally upload a syllabus to the Knowledge Base (RAG), and ask any request below (e.g., <em>"Find a real Indian case study on failed brand positioning"</em> or <em>"Design a 60-minute interactive lesson plan"</em>).
+            <strong>Ready when you are</strong>
+            1. Fill in your programme, subject and topic above.<br>
+            2. Pick what you need on the left.<br>
+            3. Click a suggestion below, or type your own request and click <em>Run</em>.
           </div>
         </div>
 
         <form class="plat-composer" id="platForm">
           <div class="refine-bar hidden" id="refineBar"></div>
           <div class="quick-tasks-wrap" id="quickTasksBar"></div>
-          <input
-            class="plat-input hidden"
-            id="mathExprInput"
-            type="text"
-            placeholder="Optional Python/SymPy expression to verify (e.g. 2*100 + 3*150)"
-          />
+
           <div class="plat-composer-row">
             <input
               class="plat-input"
               id="platInput"
               type="text"
-              placeholder="Write your own prompt, or click a Quick Task above..."
+              placeholder="Type your request, e.g. “Find a case study on a product that failed in India”"
               autocomplete="off"
               required
             />
@@ -597,44 +594,23 @@
     </div>
     <div class="present-body" id="presentBody"></div>
   </div>
-  <!-- My Saved Prep Slide-Over Drawer -->
-  <div class="drawer-backdrop hidden" id="savedDrawer" role="dialog" aria-modal="true" aria-label="My Saved Prep">
-    <aside class="drawer-panel">
-      <div class="drawer-header">
-        <div>
-          <h2 class="drawer-title">My Saved Prep</h2>
-          <p class="drawer-sub">Saved lesson plans, cases &amp; assignments</p>
-        </div>
-        <button class="icon-close" id="closeSavedBtn" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="drawer-list" id="savedList"></div>
-    </aside>
-  </div>
-
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="/static/pdf_text_safe.js"></script>
   <script>
     (function () {
       const agentList = document.getElementById("agentList");
-      const mathExprInput = document.getElementById("mathExprInput");
       const platForm = document.getElementById("platForm");
       const platInput = document.getElementById("platInput");
       const platSendBtn = document.getElementById("platSendBtn");
       const platThread = document.getElementById("platThread");
       const platEmpty = document.getElementById("platEmpty");
       const resetPlatBtn = document.getElementById("resetPlatBtn");
-      const savePrepBtn = document.getElementById("savePrepBtn");
       const sendCiaBtn = document.getElementById("sendCiaBtn");
       const copyBtn = document.getElementById("copyBtn");
       const downloadMenuBtn = document.getElementById("downloadMenuBtn");
       const downloadMenu = document.getElementById("downloadMenu");
       const quickTasksBar = document.getElementById("quickTasksBar");
-      const openSavedBtn = document.getElementById("openSavedBtn");
-      const closeSavedBtn = document.getElementById("closeSavedBtn");
-      const savedDrawer = document.getElementById("savedDrawer");
-      const savedList = document.getElementById("savedList");
-      const savedCount = document.getElementById("savedCount");
       const ragFileInput = document.getElementById("ragFileInput");
       const docTypeSelect = document.getElementById("docTypeSelect");
       const uploadDocBtn = document.getElementById("uploadDocBtn");
@@ -687,7 +663,7 @@
       function renderQuickTasks() {
         const tasks = QUICK_TASKS[selectedAgent] || QUICK_TASKS.auto;
         quickTasksBar.innerHTML =
-          '<span class="quick-tasks-label">Quick Tasks (optional):</span>' +
+          '<span class="quick-tasks-label">Suggestions:</span>' +
           tasks
             .map((t, i) => `<button class="quick-chip" type="button" data-qidx="${i}">${t.label}</button>`)
             .join("");
@@ -705,12 +681,18 @@
       }
       renderQuickTasks();
 
+      // College setup: programme list and Indian-examples default
+      if (window.SterlingProfile) {
+        const prof = SterlingProfile.get();
+        SterlingProfile.fillProgrammes(document.getElementById("progSelect"));
+        if (!SterlingHistory.openIdFromUrl()) document.getElementById("indianToggle").checked = prof.indian !== false;
+      }
+
       agentList.querySelectorAll(".agent-pill").forEach((btn) => {
         btn.addEventListener("click", () => {
           agentList.querySelectorAll(".agent-pill").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           selectedAgent = btn.dataset.agent;
-          mathExprInput.classList.toggle("hidden", selectedAgent !== "qt_teaching_agent");
           renderQuickTasks();
         });
       });
@@ -808,6 +790,28 @@
         return html;
       }
 
+      const TASK_LABELS = {
+        case_study_finder: "Case study",
+        pedagogy_designer: "Class activity",
+        assignment_designer: "Assignment",
+        course_planner: "Lesson plan",
+        qt_teaching_agent: "Maths problem",
+        research_assistant: "Literature review",
+      };
+      function taskLabel(agent) {
+        return (agent && (TASK_LABELS[agent.id] || agent.name)) || "Result";
+      }
+      function friendlyTool(t) {
+        let m;
+        if (/^Python QT Solver/.test(t)) return "Numbers checked by Python";
+        if ((m = t.match(/Knowledge Base \(RAG: (\d+)/))) return "Used your documents";
+        if ((m = t.match(/Web Search \((\d+)/))) return `Searched ${m[1]} web sources`;
+        if ((m = t.match(/OpenAlex \((\d+)/))) return `Found ${m[1]} research papers`;
+        if ((m = t.match(/Variation check \((\d+)\/(\d+) (\w+)\)/))) return `${m[1]} of ${m[2]} ${m[3]} have their own task`;
+        if (/Python \/ SymPy/.test(t)) return "Checked by Python";
+        return "";
+      }
+
       function checksHtml(meta) {
         if (!meta) return "";
         let out = "";
@@ -842,8 +846,9 @@
         if (role === "assistant") {
           let traceHtml = "";
           if (meta && meta.agent) {
-            const tools = (meta.tools_used || []).map((t) => `<span class="orch-chip tool">${escapeHtml(t)}</span>`).join("");
-            traceHtml = `<div class="orch-trace"><span class="orch-chip">${escapeHtml(meta.agent.module)} · ${escapeHtml(meta.agent.name)}</span>${tools}</div>`;
+            const tools = (meta.tools_used || []).map(friendlyTool).filter(Boolean)
+              .map((t) => `<span class="orch-chip tool">${escapeHtml(t)}</span>`).join("");
+            traceHtml = `<div class="orch-trace"><span class="orch-chip">${escapeHtml(taskLabel(meta.agent))}</span>${tools}</div>`;
           }
           div.innerHTML = traceHtml + formatMarkdown(text) + checksHtml(meta);
         } else {
@@ -870,7 +875,6 @@
             body: JSON.stringify({
               messages: conversation,
               agent: selectedAgent,
-              math_expression: mathExprInput.value.trim(),
               context: {
                 programme: document.getElementById("progSelect").value,
                 subject: document.getElementById("subjInput").value.trim(),
@@ -980,7 +984,6 @@
       function setActionsEnabled(enabled) {
         refineBar.classList.toggle("hidden", !enabled);
         presentBtn.disabled = !enabled;
-        savePrepBtn.disabled = !enabled;
         sendCiaBtn.disabled = !enabled;
         copyBtn.disabled = !enabled;
         downloadMenuBtn.disabled = !enabled;
@@ -999,90 +1002,24 @@
         setActionsEnabled(false);
       });
 
-      // Saved Prep Library (localStorage)
-      function getSavedPrep() {
-        try { return JSON.parse(localStorage.getItem(SAVED_PREP_KEY) || "[]"); }
-        catch { return []; }
-      }
-      function setSavedPrep(items) {
-        localStorage.setItem(SAVED_PREP_KEY, JSON.stringify(items));
-        savedCount.textContent = String(items.length);
-      }
-      function renderSavedDrawer() {
-        const items = getSavedPrep();
-        savedCount.textContent = String(items.length);
-        if (!items.length) {
-          savedList.innerHTML = '<div class="drawer-empty">No saved prep yet. Run any agent and click <strong>Save to My Prep</strong>.</div>';
-          return;
+      // The old "Saved Prep" drawer is gone: move anything saved there into My Work once.
+      (async function migrateSavedPrep() {
+        let items = [];
+        try { items = JSON.parse(localStorage.getItem(SAVED_PREP_KEY) || "[]"); } catch (e) { items = []; }
+        if (!Array.isArray(items) || !items.length) return;
+        for (const item of items.slice().reverse()) {
+          if (!item || !item.content) continue;
+          await SterlingHistory.save({
+            tool: "platform",
+            quiet: true,
+            title: item.title || "Saved result",
+            summary: item.content,
+            state: { conversation: [{ role: "assistant", content: item.content }], lastReply: item.content,
+                     lastMeta: { agent: { name: item.agentName || "", module: item.module || "" }, tools_used: [] } },
+          }).catch(() => {});
         }
-        savedList.innerHTML = items
-          .map((item, idx) => `
-            <div class="saved-item">
-              <div class="saved-item-title">${escapeHtml(item.title)}</div>
-              <div class="saved-item-meta">${escapeHtml(item.programme)} · ${escapeHtml(item.agentName)} · ${escapeHtml(item.date)}</div>
-              <div class="saved-item-actions">
-                <button class="plat-mini-btn load-prep-btn" type="button" data-idx="${idx}">Open</button>
-                <button class="plat-mini-btn del-prep-btn" type="button" data-idx="${idx}">Delete</button>
-              </div>
-            </div>
-          `)
-          .join("");
-
-        savedList.querySelectorAll(".load-prep-btn").forEach((b) => {
-          b.addEventListener("click", () => {
-            const item = getSavedPrep()[Number(b.dataset.idx)];
-            if (!item) return;
-            lastReply = item.content;
-            lastMeta = { agent: { name: item.agentName, module: item.module }, tools_used: item.tools || [] };
-            conversation = [{ role: "assistant", content: lastReply }];
-            historyId = null;
-            SterlingHistory.clearOpenParam();
-            platThread.innerHTML = "";
-            appendMessage("assistant", lastReply, lastMeta);
-            setActionsEnabled(true);
-            savedDrawer.classList.add("hidden");
-          });
-        });
-        savedList.querySelectorAll(".del-prep-btn").forEach((b) => {
-          b.addEventListener("click", () => {
-            const items = getSavedPrep();
-            items.splice(Number(b.dataset.idx), 1);
-            setSavedPrep(items);
-            renderSavedDrawer();
-          });
-        });
-      }
-      renderSavedDrawer();
-
-      openSavedBtn.addEventListener("click", () => {
-        renderSavedDrawer();
-        savedDrawer.classList.remove("hidden");
-      });
-      closeSavedBtn.addEventListener("click", () => savedDrawer.classList.add("hidden"));
-      savedDrawer.addEventListener("click", (e) => {
-        if (e.target === savedDrawer) savedDrawer.classList.add("hidden");
-      });
-
-      savePrepBtn.addEventListener("click", () => {
-        if (!lastReply) return;
-        const subj = document.getElementById("subjInput").value.trim() || "Untitled Subject";
-        const top = document.getElementById("topicInput").value.trim();
-        const prog = document.getElementById("progSelect").value;
-        const items = getSavedPrep();
-        items.unshift({
-          title: top ? `${subj} — ${top}` : subj,
-          programme: prog,
-          agentName: (lastMeta && lastMeta.agent && lastMeta.agent.name) || "Faculty Agent",
-          module: (lastMeta && lastMeta.agent && lastMeta.agent.module) || "AI",
-          tools: (lastMeta && lastMeta.tools_used) || [],
-          date: new Date().toLocaleDateString(),
-          content: lastReply,
-        });
-        setSavedPrep(items.slice(0, 30));
-        const orig = savePrepBtn.textContent;
-        savePrepBtn.textContent = "Saved!";
-        setTimeout(() => { savePrepBtn.textContent = orig; }, 1400);
-      });
+        localStorage.removeItem(SAVED_PREP_KEY);
+      })();
 
       sendCiaBtn.addEventListener("click", () => {
         if (!lastReply) return;
@@ -1183,15 +1120,14 @@
       });
 
       // ---------- My Work (saved history) ----------
-      const HISTORY_FIELDS = ["progSelect", "subjInput", "unitInput", "topicInput", "durationInput", "classSizeInput", "indianToggle", "mathExprInput"];
+      const HISTORY_FIELDS = ["progSelect", "subjInput", "unitInput", "topicInput", "durationInput", "classSizeInput", "indianToggle"];
       async function saveToMyWork() {
         const firstAsk = (conversation.find((m) => m.role === "user") || {}).content || "";
-        const agentName = lastMeta && lastMeta.agent ? lastMeta.agent.name : "";
         const topic = document.getElementById("topicInput").value.trim();
         historyId = await SterlingHistory.save({
           id: historyId,
           tool: "platform",
-          title: [agentName, topic || SterlingHistory.firstLine(firstAsk, 70)].filter(Boolean).join(" · ") || "Teaching assistant",
+          title: [taskLabel(lastMeta && lastMeta.agent), topic || SterlingHistory.firstLine(firstAsk, 70)].filter(Boolean).join(" · ") || "Teaching assistant",
           summary: lastReply,
           state: { conversation, lastReply, lastMeta, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
         });

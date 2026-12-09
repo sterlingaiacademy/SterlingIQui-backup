@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CIA Question Paper Setter — STERLING IQ</title>
+  <title>Question Paper — STERLING IQ</title>
   <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -301,11 +301,11 @@
         <button class="nav-btn subtle" id="resetPaperBtn" type="button">New Paper</button>
     {% endcall %}
 
-    <section class="cia-header">
-      <p class="cia-kicker">Faculty Tool · Continuous Internal Assessment</p>
-      <h1 class="cia-title">CIA Question Paper Setter</h1>
+    <section class="cia-header" data-examples="cia">
+      <p class="cia-kicker">Assess · Question paper</p>
+      <h1 class="cia-title">Question Paper</h1>
       <p class="cia-sub">
-        Generate CO-mapped MBA question papers, quizzes, and case questions with a 30/40/30 Bloom's mix and a separate FACULTY ONLY answer key.
+        Enter your course, unit, course outcomes, marks and question pattern. You get a ready-to-print paper with marks, Bloom's level and CO for every question, plus a separate answer key for you.
       </p>
     </section>
 
@@ -318,7 +318,7 @@
 
         <div class="cia-field">
           <label for="deptInput">Department / Institution</label>
-          <input class="cia-input" id="deptInput" type="text" placeholder="e.g. Department of Management Studies" />
+          <input class="cia-input" id="deptInput" type="text" placeholder="e.g. Department of Commerce, ABC College" />
         </div>
 
         <div class="cia-field">
@@ -663,7 +663,7 @@
 
       downloadPdfBtn.addEventListener("click", () => {
         if (!lastAssistantReply) return;
-        const dept = cleanForPdf(document.getElementById("deptInput").value) || "Department of Management Studies";
+        const dept = cleanForPdf(document.getElementById("deptInput").value) || "Internal Assessment";
         const course = cleanForPdf(document.getElementById("courseInput").value) || "Course";
         const unit = cleanForPdf(document.getElementById("unitInput").value);
         const totalMarks = document.getElementById("marksInput").value.trim() || "-";
@@ -924,6 +924,11 @@
           state: { conversation, lastAssistantReply, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
         });
       }
+      // College setup: fill in the department and college once
+      if (window.SterlingProfile && !SterlingHistory.openIdFromUrl()) {
+        SterlingProfile.prefill({ deptInput: SterlingProfile.departmentLine() });
+      }
+
       (async function reopenFromMyWork() {
         const openId = SterlingHistory.openIdFromUrl();
         if (!openId) return;

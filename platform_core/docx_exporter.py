@@ -116,7 +116,7 @@ def render_markdown(doc: Document, content: str) -> None:
 def build_docx_bytes(
     content: str,
     title: str = "Sterling AI Faculty Output",
-    subtitle: str = "STERLING IQ · Management Education",
+    subtitle: str = "STERLING IQ",
 ) -> bytes:
     """Create a formatted .docx byte stream."""
     doc = Document()

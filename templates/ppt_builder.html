@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Class PPT &amp; Teaching Script Builder — STERLING IQ</title>
+  <title>Slides &amp; Teaching Script — STERLING IQ</title>
   <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -317,11 +317,11 @@
         <button class="nav-btn subtle" id="resetDeckBtn" type="button">New Deck</button>
     {% endcall %}
 
-    <section class="ppt-header">
-      <p class="ppt-kicker">Faculty Tool · Classroom Presentation &amp; Teaching Guide</p>
-      <h1 class="ppt-title">Class PPT &amp; Teaching Script Builder</h1>
+    <section class="ppt-header" data-examples="ppt">
+      <p class="ppt-kicker">Prepare · Slides</p>
+      <h1 class="ppt-title">Slides &amp; Teaching Script</h1>
       <p class="ppt-sub">
-        Generate a classroom-ready PowerPoint (.pptx) with real-world applications, examples &amp; case studies — plus a matching Teacher's Script PDF on how to teach each slide in class.
+        Enter your subject and topic and choose what to include. You get a PowerPoint with speaker notes and a printable script that tells you what to say on each slide. Ask for changes in the chat box.
       </p>
     </section>
 
@@ -808,6 +808,9 @@ ${slides}${refs}
           state: { deck: currentDeck, firstRequest, fields: SterlingHistory.captureFields(HISTORY_FIELDS) },
         });
       }
+      // College setup: this college's programmes
+      if (window.SterlingProfile) SterlingProfile.fillProgrammes($("progSelect"));
+
       (async function reopenFromMyWork() {
         const openId = SterlingHistory.openIdFromUrl();
         if (!openId) return;

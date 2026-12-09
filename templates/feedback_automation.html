@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Assessment &amp; Feedback Automation — STERLING IQ</title>
+  <title>Assignment Feedback — STERLING IQ</title>
   <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -331,22 +331,17 @@
         <button class="nav-btn subtle" id="resetBtn" type="button">New Session</button>
     {% endcall %}
 
-    <section class="fb-header">
-      <p class="fb-kicker">Faculty Tool · Formative Feedback &amp; Workflow</p>
-      <h1 class="fb-title">Assessment &amp; Feedback Automation</h1>
+    <section class="fb-header" data-examples="feedback">
+      <p class="fb-kicker">Assess · Written feedback</p>
+      <h1 class="fb-title">Assignment Feedback</h1>
       <p class="fb-sub">
-        Draft rubric-based written feedback with exact student quotes (never marks or grades), or get step-by-step help with your Make.com workflow.
+        Paste your rubric and a student's answer. You get kind, specific feedback that quotes the student's own words for each criterion. No marks are given, and nothing is sent: you check and copy it.
       </p>
     </section>
 
     <div class="fb-grid">
       <!-- Left: Two-Mode Panel -->
       <div class="fb-card">
-        <div class="fb-tabs" role="tablist">
-          <button class="fb-tab active" id="tabDraftBtn" type="button">Draft Feedback</button>
-          <button class="fb-tab" id="tabMakeBtn" type="button">Make.com Guide</button>
-        </div>
-
         <!-- Mode 1: Draft Feedback -->
         <form id="draftForm">
           <div class="fb-form-row">
@@ -380,34 +375,6 @@
 
           <button class="fb-primary-btn" id="draftSubmitBtn" type="submit">Draft Feedback</button>
         </form>
-
-        <!-- Mode 2: Make.com Workflow Guide -->
-        <form id="makeForm" class="hidden">
-          <div class="fb-field">
-            <label for="makeStepSelect">Workflow Step or Task</label>
-            <select class="fb-select" id="makeStepSelect">
-              <option value="prompt">Generate Make.com Gemini prompt from my rubric</option>
-              <option value="Step A">Step A: Prepare Google Form, Sheet &amp; Make.com</option>
-              <option value="Step B">Step B: Scenario 1 (Form → AI → Sheet)</option>
-              <option value="Step C">Step C: Teacher Approval in Google Sheet</option>
-              <option value="Step D">Step D: Scenario 2 (Sheet → Gmail Draft)</option>
-              <option value="Step E">Step E: Test &amp; Verify Scenarios</option>
-              <option value="troubleshoot">Troubleshoot an issue / Free plan limits</option>
-            </select>
-          </div>
-
-          <div class="fb-field">
-            <label for="makeSubjectInput">Subject / Course</label>
-            <input class="fb-input" id="makeSubjectInput" type="text" placeholder="e.g. Marketing Management" />
-          </div>
-
-          <div class="fb-field">
-            <label for="makeNotesInput">Rubric or Question / Issue *</label>
-            <textarea class="fb-textarea" id="makeNotesInput" placeholder="Paste your rubric criteria (for prompt generation) or describe where you are stuck in Make.com..." required></textarea>
-          </div>
-
-          <button class="fb-primary-btn" id="makeSubmitBtn" type="submit">Get Make.com Guidance</button>
-        </form>
       </div>
 
       <!-- Right: Output & Follow-up -->
@@ -424,7 +391,7 @@
         <div class="fb-thread" id="fbThread">
           <div class="fb-empty" id="fbEmptyState">
             <strong>Ready to draft feedback</strong>
-            Enter your rubric criteria and a student answer on the left, or switch to <em>Make.com Guide</em> to set up your automation workflow.
+            Enter your rubric and a student's answer on the left, then click <em>Draft Feedback</em>.
           </div>
         </div>
 
@@ -433,7 +400,7 @@
             class="fb-input"
             id="followupInput"
             type="text"
-            placeholder="Paste another student's answer, shorten the draft, or ask the next Make.com step..."
+            placeholder="Ask for changes, e.g. “make it shorter” or “more encouraging”…"
             autocomplete="off"
           />
           <button id="followupBtn" type="submit">Send</button>
@@ -446,16 +413,12 @@
   <script src="/static/pdf_text_safe.js"></script>
   <script>
     (function () {
-      const tabDraftBtn = document.getElementById("tabDraftBtn");
-      const tabMakeBtn = document.getElementById("tabMakeBtn");
       const draftForm = document.getElementById("draftForm");
-      const makeForm = document.getElementById("makeForm");
       const followupForm = document.getElementById("followupForm");
       const followupInput = document.getElementById("followupInput");
       const fbThread = document.getElementById("fbThread");
       const fbEmptyState = document.getElementById("fbEmptyState");
       const draftSubmitBtn = document.getElementById("draftSubmitBtn");
-      const makeSubmitBtn = document.getElementById("makeSubmitBtn");
       const followupBtn = document.getElementById("followupBtn");
       const resetBtn = document.getElementById("resetBtn");
       const copyOutputBtn = document.getElementById("copyOutputBtn");
@@ -468,20 +431,6 @@
       let uploadedImages = [];
       let lastAssistantReply = "";
       let historyId = null; // My Work entry for this conversation
-
-      tabDraftBtn.addEventListener("click", () => {
-        tabDraftBtn.classList.add("active");
-        tabMakeBtn.classList.remove("active");
-        draftForm.classList.remove("hidden");
-        makeForm.classList.add("hidden");
-      });
-
-      tabMakeBtn.addEventListener("click", () => {
-        tabMakeBtn.classList.add("active");
-        tabDraftBtn.classList.remove("active");
-        makeForm.classList.remove("hidden");
-        draftForm.classList.add("hidden");
-      });
 
       answerImagesInput.addEventListener("change", async (e) => {
         const files = Array.from(e.target.files || []);
@@ -509,10 +458,8 @@
 
       function setBusy(isBusy) {
         draftSubmitBtn.disabled = isBusy;
-        makeSubmitBtn.disabled = isBusy;
         followupBtn.disabled = isBusy;
         draftSubmitBtn.textContent = isBusy ? "Drafting..." : "Draft Feedback";
-        makeSubmitBtn.textContent = isBusy ? "Loading..." : "Get Make.com Guidance";
       }
 
       function updateExportButtons() {
@@ -592,31 +539,6 @@
         sendRequest();
       });
 
-      makeForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const step = document.getElementById("makeStepSelect").value;
-        const subject = document.getElementById("makeSubjectInput").value.trim();
-        const notes = document.getElementById("makeNotesInput").value.trim();
-
-        let header = `I am on ${step} of the Make.com workflow. Please guide me on ${step}.`;
-        if (step === "prompt") {
-          header = "I am on Step B (Scenario 1). Please write the ready-to-paste Make.com Gemini prompt for my subject and rubric below.";
-        } else if (step === "troubleshoot") {
-          header = "I need help troubleshooting my Make.com workflow or checking free plan limits.";
-        }
-
-        const lines = [header];
-        if (subject) lines.push(`Subject: ${subject}`);
-        lines.push(`Details / Rubric:\n${notes}`);
-
-        const userText = lines.join("\n\n");
-        conversation = [{ role: "user", content: userText }];
-        historyId = null;
-        SterlingHistory.clearOpenParam();
-        fbThread.innerHTML = "";
-        appendMessage("user", userText);
-        sendRequest();
-      });
 
       followupForm.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -696,7 +618,7 @@
       });
 
       // ---------- My Work (saved history) ----------
-      const HISTORY_FIELDS = ["rollInput","wordLimitInput","rubricInput","studentAnswerInput","makeStepSelect","makeSubjectInput","makeNotesInput"];
+      const HISTORY_FIELDS = ["rollInput","wordLimitInput","rubricInput","studentAnswerInput"];
       function val(id) {
         const el = document.getElementById(id);
         return el ? String(el.value || "").trim() : "";

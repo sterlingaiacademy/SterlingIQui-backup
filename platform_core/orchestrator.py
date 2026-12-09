@@ -60,7 +60,7 @@ def _extract_qt_spec(messages: List[Dict[str, str]], context_line: str) -> Dict[
         f"{'FACULTY' if m.get('role') != 'assistant' else 'ASSISTANT'}: {str(m['content'])[:3000]}" for m in recent
     )
     system = (
-        "You convert a Quantitative Techniques request from MBA/BBA faculty into a problem specification "
+        "You convert a quantitative (maths, statistics or operations research) request from college faculty into a problem specification "
         "that a Python solver will compute. Do NOT calculate anything yourself.\n"
         "If the faculty gave numbers, copy them exactly. If they want a concept explained with a business "
         "example but gave no numbers, design one realistic Indian business problem (₹, small round numbers "
@@ -150,7 +150,7 @@ def orchestrate(
 ) -> Dict[str, Any]:
     """Execute the full Orchestrator pipeline shown in the architecture diagram."""
     ctx = context or {}
-    programme = (ctx.get("programme") or "MBA").strip()
+    programme = (ctx.get("programme") or "Not specified").strip()
     subject = (ctx.get("subject") or "").strip()
     unit = (ctx.get("unit") or "").strip()
     topic = (ctx.get("topic") or "").strip()

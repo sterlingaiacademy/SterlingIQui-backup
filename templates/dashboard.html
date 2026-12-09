@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Home — STERLING IQ Faculty Tools</title>
+  <title>Home — STERLING IQ</title>
   <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,72 +12,125 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
   <style>
     body { overflow-y: auto; }
-    .dash { max-width: 1180px; margin: 0 auto; padding: 48px 32px 64px; }
+    [hidden] { display: none !important; }
+    .dash { max-width: 1180px; margin: 0 auto; padding: 28px 32px 72px; }
 
-    .dash-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 40px; }
-    .dash-eyebrow { font: 600 13px/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin: 0 0 14px; }
-    .dash-title { font: 400 52px/1.05 var(--font-serif); color: var(--ink); margin: 0 0 12px; letter-spacing: -0.01em; }
-    .dash-title em { color: var(--navy); }
-    .dash-sub { font: 400 17px/1.55 var(--font-sans); color: var(--ink-soft); margin: 0; max-width: 620px; }
+    /* Hero */
+    .hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: center;
+      padding: 40px 44px; margin: 0; text-align: left; animation: none; border-radius: 26px; color: #fff;
+      background: radial-gradient(120% 140% at 100% 0%, #2c5282 0%, #1e3a5f 45%, #142a45 100%); box-shadow: 0 18px 48px rgba(20, 42, 69, 0.22); }
+    .hero::after { content: ""; position: absolute; right: -80px; bottom: -120px; width: 340px; height: 340px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(184,137,51,0.28), rgba(184,137,51,0) 70%); pointer-events: none; }
+    .hero-college { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18); font: 500 14px/1.2 var(--font-sans); color: #e8eef7; margin-bottom: 18px; max-width: 100%; }
+    .hero-college strong { font-weight: 600; color: #fff; }
+    .hero h1 { font: 400 48px/1.08 var(--font-serif); margin: 0 0 14px; letter-spacing: -0.01em; }
+    .hero h1 em { color: #f3cf8a; }
+    .hero p.lead { font: 400 18px/1.6 var(--font-sans); color: #d9e2ef; margin: 0 0 24px; max-width: 560px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hero-btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 12px; font: 600 15.5px/1 var(--font-sans); text-decoration: none; }
+    .hero-btn.primary { background: #f3cf8a; color: #1e3a5f; }
+    .hero-btn.primary:hover { background: #f7dca7; }
+    .hero-btn.ghost { border: 1px solid rgba(255,255,255,0.35); color: #fff; }
+    .hero-btn.ghost:hover { background: rgba(255,255,255,0.08); }
+    .ai-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font: 500 14px/1 var(--font-sans); color: #c9d5e6; }
+    .ai-status-dot { width: 9px; height: 9px; border-radius: 50%; background: #9aa9bd; }
+    .ai-status.ok .ai-status-dot { background: #4ade80; box-shadow: 0 0 0 4px rgba(74,222,128,0.18); }
+    .ai-status.off .ai-status-dot { background: #f87171; }
 
-    .ai-status { display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font: 500 14px/1 var(--font-sans); color: var(--ink-soft); white-space: nowrap; }
-    .ai-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-muted); }
-    .ai-status.ok .ai-status-dot { background: var(--emerald); }
-    .ai-status.off .ai-status-dot { background: #b4493a; }
+    .hero-panel { position: relative; z-index: 1; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; padding: 22px; }
+    .hero-panel h2 { font: 600 13px/1 var(--font-sans); letter-spacing: 0.1em; text-transform: uppercase; color: #f3cf8a; margin: 0 0 16px; }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+    .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+    .step-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(243,207,138,0.16); color: #f3cf8a; font: 700 15px/1 var(--font-sans); }
+    .steps strong { display: block; font: 600 16px/1.3 var(--font-sans); color: #fff; }
+    .steps span { font: 400 14.5px/1.45 var(--font-sans); color: #c9d5e6; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 14px 16px; }
+    .stat-n { font: 400 36px/1 var(--font-serif); color: #fff; }
+    .stat-l { font: 500 13.5px/1.3 var(--font-sans); color: #c9d5e6; margin-top: 6px; }
 
-    .dash-section { margin-top: 36px; }
+    /* Setup banner */
+    .setup-banner { display: flex; align-items: center; gap: 18px; margin-top: 22px; padding: 18px 22px; border-radius: 18px; background: var(--gold-soft); border: 1px solid rgba(184,137,51,0.35); }
+    .setup-banner-icon { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: #fff; color: #8a6420; }
+    .setup-banner p { margin: 0; font: 400 15.5px/1.5 var(--font-sans); color: var(--ink-soft); flex: 1; }
+    .setup-banner p strong { color: var(--ink); }
+    .setup-banner a { flex: none; padding: 11px 18px; border-radius: 12px; background: var(--navy); color: #fff; font: 600 15px/1 var(--font-sans); text-decoration: none; }
+
+    /* Sections */
+    .dash-section { margin-top: 40px; }
     .dash-section-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 16px; }
     .dash-section-title { font: 600 22px/1.2 var(--font-sans); color: var(--ink); margin: 0; }
     .dash-section-note { font: 400 15px/1.4 var(--font-sans); color: var(--ink-muted); margin: 0; }
-
+    .dash-section-link { margin-left: auto; font: 600 15px/1 var(--font-sans); color: var(--navy); text-decoration: none; }
+    .dash-section-link:hover { text-decoration: underline; }
     .dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-
-    .tool-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px; min-height: 210px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: inherit; box-shadow: var(--shadow-soft); transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; }
+    .tool-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px; min-height: 220px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: inherit; box-shadow: var(--shadow-soft); transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease; }
+    .tool-card[hidden] { display: none; }
     .tool-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); border-color: var(--border-strong); }
     .tool-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-    .tool-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(30, 58, 95, 0.08); color: var(--navy); margin-bottom: 4px; }
-    .tool-card.assess .tool-icon { background: var(--gold-soft); color: #8a6420; }
-    .tool-card.inclass .tool-icon { background: rgba(42, 123, 95, 0.1); color: var(--emerald); }
-    .tool-name { font: 600 19px/1.3 var(--font-sans); color: var(--ink); margin: 0; }
+    .tool-top { display: flex; align-items: center; justify-content: space-between; }
+    .tool-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(30, 58, 95, 0.08); color: var(--navy); }
+    .assess .tool-icon { background: var(--gold-soft); color: #8a6420; }
+    .inclass .tool-icon { background: rgba(42, 123, 95, 0.1); color: var(--emerald); }
+    .tool-badge { font: 600 12px/1 var(--font-sans); padding: 6px 9px; border-radius: 999px; background: #e8f3ee; color: var(--emerald); }
+    .tool-name { font: 600 19px/1.3 var(--font-sans); color: var(--ink); margin: 4px 0 0; }
     .tool-desc { font: 400 15px/1.5 var(--font-sans); color: var(--ink-soft); margin: 0; flex: 1; }
+    .tool-outputs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tool-outputs span { font: 500 12.5px/1 var(--font-sans); padding: 5px 9px; border-radius: 8px; background: var(--surface-subtle); color: var(--ink-soft); border: 1px solid var(--border); }
     .tool-meta { display: flex; align-items: center; justify-content: space-between; font: 500 14px/1 var(--font-sans); color: var(--ink-muted); padding-top: 6px; }
     .tool-go { color: var(--navy); font-weight: 600; }
     .tool-card:hover .tool-go { text-decoration: underline; }
 
-    .dash-trust { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 24px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-    .trust-item h3 { font: 600 16px/1.3 var(--font-sans); color: var(--ink); margin: 0 0 6px; }
-    .trust-item p { font: 400 15px/1.5 var(--font-sans); color: var(--ink-soft); margin: 0; }
-    .trust-item code { font: 600 13px/1 var(--font-sans); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; color: #8a6420; }
-
-    .dash-recent { margin-top: 8px; }
     .recent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .recent-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: inherit; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
     .recent-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-soft); }
     .recent-kind { font: 600 12px/1 var(--font-sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--gold); }
     .recent-title { font: 600 16px/1.35 var(--font-sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .recent-when { font: 400 14px/1 var(--font-sans); color: var(--ink-muted); }
-    .dash-section-link { margin-left: auto; font: 600 15px/1 var(--font-sans); color: var(--navy); text-decoration: none; }
-    .dash-section-link:hover { text-decoration: underline; }
+
+    .dash-trust { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 24px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+    .trust-item h3 { font: 600 16px/1.3 var(--font-sans); color: var(--ink); margin: 0 0 6px; }
+    .trust-item p { font: 400 15px/1.5 var(--font-sans); color: var(--ink-soft); margin: 0; }
+    .trust-item code { font: 600 13px/1 var(--font-sans); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; color: #8a6420; }
 
     @media (max-width: 1000px) {
+      .hero { grid-template-columns: 1fr; padding: 32px 28px; }
+      .hero h1 { font-size: 40px; }
       .dash-grid, .dash-trust, .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .dash-hero { flex-direction: column; align-items: flex-start; }
-      .dash-title { font-size: 42px; }
     }
   </style>
 </head>
 <body>
   {{ site_nav("home") }}
-
   <main class="dash" id="main">
-    <section class="dash-hero">
-      <div>
-        <p class="dash-eyebrow">Faculty tools · STERLING IQ</p>
-        <h1 class="dash-title"><span id="greeting">Welcome</span>. What would you like to <em>do</em> today?</h1>
-        <p class="dash-sub">Pick a task below. Each tool gives you a first draft in under a minute, which you check, edit and download.</p>
+    <section class="hero" aria-labelledby="heroTitle">
+      <div style="position:relative;z-index:1;">
+        <div class="hero-college" id="heroCollege" hidden></div>
+        <h1 id="heroTitle"><span id="greeting">Welcome</span>.<br>Prepare, assess and teach <em>in minutes</em>.</h1>
+        <p class="lead">Lesson plans, slides, question papers, answer-sheet marking and classroom activities for any course. The AI writes the first draft; you check it, edit it and download it.</p>
+        <div class="hero-actions">
+          <a class="hero-btn primary" href="/class-pack" data-tool="classpack">Prepare a class →</a>
+          <a class="hero-btn ghost" href="/cia-setter" data-tool="cia">Set a question paper</a>
+          <a class="hero-btn ghost" href="/answer-evaluator" data-tool="evaluator">Mark answer sheets</a>
+        </div>
+        <div class="ai-status" id="aiStatus" role="status"><span class="ai-status-dot"></span><span id="aiStatusText">Checking AI connection…</span></div>
       </div>
-      <div class="ai-status" id="aiStatus" role="status"><span class="ai-status-dot"></span><span id="aiStatusText">Checking AI connection…</span></div>
+      <div class="hero-panel" id="heroPanel">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><span class="step-n">1</span><div><strong>Fill in a short form</strong><span>Subject, topic, marks: whatever the tool asks. Or click <em>Try an example</em>.</span></div></li>
+          <li><span class="step-n">2</span><div><strong>Get a draft in under a minute</strong><span>Mapped to your course outcomes, with numbers and totals checked by the app.</span></div></li>
+          <li><span class="step-n">3</span><div><strong>Check, edit, download</strong><span>Word, PowerPoint, PDF or Excel. Everything is saved in My Work.</span></div></li>
+        </ol>
+      </div>
     </section>
+
+    <div class="setup-banner" id="setupBanner" hidden>
+      <span class="setup-banner-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></span>
+      <p><strong>First time here?</strong> Add your college name, department and programmes once, and every tool will fill them in for you.</p>
+      <a href="/setup">Set up (1 minute)</a>
+    </div>
 
     {% set ICONS = {
       "slides": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>',
@@ -91,24 +144,23 @@
     } %}
 
     {% set SECTIONS = [
-      {"cls": "prepare", "title": "Prepare a class", "note": "Slides, scripts and lesson plans", "cards": [
-        {"href": "/ppt-builder", "icon": "slides", "name": "Slides & Teaching Script", "desc": "A classroom-ready PowerPoint with speaker notes, real Indian and global examples, and a printable teaching script.", "time": "About 1 minute"},
-        {"href": "/class-pack", "icon": "pack", "name": "Class Pack", "desc": "Everything for one session at once: lesson plan, slides, teacher's script and a 5-question exit quiz.", "time": "About 30 seconds"},
-        {"href": "/platform", "icon": "assistant", "name": "AI Teaching Assistant", "desc": "Ask for case studies, class activities, assignments or a course plan, using your own uploaded notes.", "time": "About 10 seconds"},
+      {"cls": "prepare", "title": "Prepare a class", "note": "Plans, slides and teaching ideas", "cards": [
+        {"tool": "classpack", "href": "/class-pack", "icon": "pack", "name": "Class Pack", "desc": "Everything for one class in one go: lesson plan, slides, what to say on each slide, and a short exit quiz.", "outputs": ["Word", "PowerPoint", "PDF"], "time": "About 30 seconds", "badge": "Start here"},
+        {"tool": "ppt", "href": "/ppt-builder", "icon": "slides", "name": "Slides & Teaching Script", "desc": "A detailed slide deck with speaker notes. Choose what to include and ask for changes by chatting.", "outputs": ["PowerPoint", "PDF script"], "time": "About 1 minute"},
+        {"tool": "platform", "href": "/platform", "icon": "assistant", "name": "Teaching Assistant", "desc": "Case studies with sources, class activities, hard-to-copy assignments, lesson plans and step-by-step maths problems.", "outputs": ["Word", "Excel", "Present mode"], "time": "About 15 seconds"},
       ]},
       {"cls": "assess", "title": "Assess students", "note": "Papers, marking and feedback", "cards": [
-        {"href": "/cia-setter", "icon": "paper", "name": "Question Paper", "desc": "A CIA paper mapped to your course outcomes and Bloom's levels, with a separate answer key for you.", "time": "About 10 seconds"},
-        {"href": "/answer-evaluator", "icon": "mark", "name": "Mark Answer Sheets", "desc": "Marks each question against your key, explains every mark, and flags doubtful answers for you to check.", "time": "About 5 seconds per student"},
-        {"href": "/feedback-automation", "icon": "feedback", "name": "Feedback Drafts", "desc": "Rubric-based comments that quote the student's own words. Nothing is sent until you approve it.", "time": "About 5 seconds per student"},
+        {"tool": "cia", "href": "/cia-setter", "icon": "paper", "name": "Question Paper", "desc": "An internal test paper mapped to your course outcomes and Bloom's levels, with a separate answer key.", "outputs": ["Word", "PDF"], "time": "About 15 seconds"},
+        {"tool": "evaluator", "href": "/answer-evaluator", "icon": "mark", "name": "Mark Answer Sheets", "desc": "Marks every question against your key and explains each mark. Do one student, or photos of the whole class.", "outputs": ["Excel marks register", "Word", "PDF"], "time": "About 5 seconds per student"},
+        {"tool": "feedback", "href": "/feedback-automation", "icon": "feedback", "name": "Assignment Feedback", "desc": "Kind, specific comments for each rubric point, quoting the student's own words. No marks, nothing sent.", "outputs": ["Word", "PDF"], "time": "About 5 seconds per student"},
       ]},
       {"cls": "inclass", "title": "In the classroom", "note": "Live on the projector", "cards": [
-        {"href": "/simulator", "icon": "sim", "name": "Business Simulator", "desc": "Student teams choose a segment, channel and price, and compare their results live on the leaderboard.", "time": "Works offline"},
-        {"href": "/math-explorer", "icon": "math", "name": "Math Explorer", "desc": "Type any math topic to show where real companies use it, with a worked example and a discussion question.", "time": "Instant for 28 topics"},
+        {"tool": "simulator", "href": "/simulator", "icon": "sim", "name": "Business Simulator", "desc": "Student teams choose a segment, price or production plan and compare results live on a leaderboard.", "outputs": ["3 games"], "time": "Works without internet"},
+        {"tool": "explorer", "href": "/math-explorer", "icon": "math", "name": "Math in Business", "desc": "Type a maths topic to show where real companies use it, with a worked example and a discussion question.", "outputs": ["28 topics"], "time": "Instant"},
       ]},
     ] %}
 
-
-    <section class="dash-section dash-recent" id="recentSection" aria-labelledby="sec-recent" hidden>
+    <section class="dash-section" id="recentSection" aria-labelledby="sec-recent" hidden>
       <div class="dash-section-head">
         <h2 class="dash-section-title" id="sec-recent">Continue where you left off</h2>
         <a class="dash-section-link" href="/my-work">All my work →</a>
@@ -117,17 +169,21 @@
     </section>
 
     {% for section in SECTIONS %}
-    <section class="dash-section" aria-labelledby="sec-{{ section.cls }}">
+    <section class="dash-section {{ section.cls }}" aria-labelledby="sec-{{ section.cls }}" data-tool-group>
       <div class="dash-section-head">
         <h2 class="dash-section-title" id="sec-{{ section.cls }}">{{ section.title }}</h2>
         <p class="dash-section-note">{{ section.note }}</p>
       </div>
       <div class="dash-grid">
         {% for card in section.cards %}
-        <a class="tool-card {{ section.cls }}" href="{{ card.href }}">
-          <span class="tool-icon" aria-hidden="true">{{ ICONS[card.icon] | safe }}</span>
+        <a class="tool-card" href="{{ card.href }}" data-tool="{{ card.tool }}">
+          <span class="tool-top">
+            <span class="tool-icon" aria-hidden="true">{{ ICONS[card.icon] | safe }}</span>
+            {% if card.badge %}<span class="tool-badge">{{ card.badge }}</span>{% endif %}
+          </span>
           <h3 class="tool-name">{{ card.name }}</h3>
           <p class="tool-desc">{{ card.desc }}</p>
+          <span class="tool-outputs" aria-label="You get">{% for o in card.outputs %}<span>{{ o }}</span>{% endfor %}</span>
           <span class="tool-meta"><span>{{ card.time }}</span><span class="tool-go">Open →</span></span>
         </a>
         {% endfor %}
@@ -135,26 +191,36 @@
     </section>
     {% endfor %}
 
-    <section class="dash-trust" aria-label="How these tools work">
+    <section class="dash-trust" aria-label="How these tools keep you in control">
       <div class="trust-item">
         <h3>You stay in charge</h3>
-        <p>Everything here is a first draft. Read it, edit it, then download or share it.</p>
+        <p>Everything is a first draft. Nothing is sent to students. You read it, edit it, then download or share it.</p>
       </div>
       <div class="trust-item">
         <h3>Look for <code>CHECK</code></h3>
         <p>When the AI is unsure about a fact, an answer or a mark, it says so. Review those items before you use them.</p>
       </div>
       <div class="trust-item">
-        <h3>Marks are re-checked</h3>
-        <p>Question paper totals and Bloom's levels are added up by the app itself, not just by the AI.</p>
+        <h3>Numbers are re-checked</h3>
+        <p>Paper totals, lesson timings and maths answers are checked by the app itself, not just by the AI.</p>
       </div>
     </section>
   </main>
 
   <script>
     (function () {
+      var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
       var h = new Date().getHours();
-      document.getElementById("greeting").textContent = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      var hello = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      var prof = window.SterlingProfile ? SterlingProfile.get() : {};
+      document.getElementById("greeting").textContent = prof.teacher ? hello + ", " + prof.teacher : hello;
+      if (prof.college || prof.department) {
+        var chip = document.getElementById("heroCollege");
+        chip.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>' +
+          (prof.college ? "<strong>" + esc(prof.college) + "</strong>" : "") + (prof.college && prof.department ? " · " : "") + esc(prof.department || "");
+        chip.hidden = false;
+      }
+      if (window.SterlingProfile && !SterlingProfile.isSet()) document.getElementById("setupBanner").hidden = false;
 
       var box = document.getElementById("aiStatus");
       var text = document.getElementById("aiStatusText");
@@ -162,34 +228,44 @@
       fetch("/api/cia-setter/status")
         .then(function (r) { return r.json(); })
         .then(function (s) {
-          if (s.configured) {
-            box.classList.add("ok");
-            text.textContent = "AI ready · " + (names[s.provider] || s.provider);
-          } else {
-            box.classList.add("off");
-            text.textContent = "AI not set up · ask your administrator to add a key";
-          }
+          if (s.configured) { box.classList.add("ok"); text.textContent = "AI connected (" + (names[s.provider] || s.provider) + ")"; }
+          else { box.classList.add("off"); text.textContent = "AI not set up yet: ask your administrator to add a key"; }
         })
-        .catch(function () {
-          box.classList.add("off");
-          text.textContent = "Can't reach the server";
-        });
+        .catch(function () { box.classList.add("off"); text.textContent = "Can't reach the server"; });
 
-      if (window.SterlingHistory) {
-        var H = window.SterlingHistory;
-        var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-        H.list().then(function (items) {
-          if (!items.length) return;
-          document.getElementById("recentGrid").innerHTML = items.slice(0, 3).map(function (it) {
-            var tool = H.TOOLS[it.tool] || { label: it.tool };
-            return '<a class="recent-card" href="' + esc(H.openUrl(it)) + '">' +
-              '<span class="recent-kind">' + esc(tool.label) + '</span>' +
-              '<span class="recent-title" title="' + esc(it.title) + '">' + esc(it.title) + '</span>' +
-              '<span class="recent-when">' + esc(H.formatWhen(it.updatedAt)) + '</span></a>';
-          }).join("");
-          document.getElementById("recentSection").hidden = false;
-        }).catch(function () {});
-      }
+      if (!window.SterlingHistory) return;
+      var H = window.SterlingHistory;
+      H.list().then(function (items) {
+        if (!items.length) return;
+        document.getElementById("recentGrid").innerHTML = items.slice(0, 3).map(function (it) {
+          var tool = H.TOOLS[it.tool] || { label: it.tool };
+          return '<a class="recent-card" href="' + esc(H.openUrl(it)) + '">' +
+            '<span class="recent-kind">' + esc(tool.label) + '</span>' +
+            '<span class="recent-title" title="' + esc(it.title) + '">' + esc(it.title) + '</span>' +
+            '<span class="recent-when">' + esc(H.formatWhen(it.updatedAt)) + '</span></a>';
+        }).join("");
+        document.getElementById("recentSection").hidden = false;
+
+        // Replace "How it works" with this teacher's own numbers once they have some work.
+        var n = { papers: 0, sheets: 0, classes: 0, feedback: 0 };
+        items.forEach(function (it) {
+          var st = it.state || {};
+          if (it.tool === "cia") n.papers++;
+          else if (it.tool === "evaluator") n.sheets++;
+          else if (it.tool === "batch") n.sheets += (st.rows || []).filter(function (r) { return r.report; }).length;
+          else if (it.tool === "classpack" || it.tool === "ppt" || it.tool === "platform") n.classes++;
+          else if (it.tool === "feedback") n.feedback++;
+        });
+        var tiles = [
+          [n.classes, n.classes === 1 ? "class prepared" : "classes prepared"],
+          [n.papers, n.papers === 1 ? "question paper" : "question papers"],
+          [n.sheets, n.sheets === 1 ? "answer sheet marked" : "answer sheets marked"],
+          [n.feedback, n.feedback === 1 ? "feedback draft" : "feedback drafts"],
+        ];
+        document.getElementById("heroPanel").innerHTML = '<h2>Your work so far</h2><div class="stats">' +
+          tiles.map(function (t) { return '<div class="stat"><div class="stat-n">' + t[0] + '</div><div class="stat-l">' + t[1] + "</div></div>"; }).join("") +
+          '</div><a href="/my-work" style="display:inline-block;margin-top:14px;color:#f3cf8a;font:600 14.5px/1 var(--font-sans);text-decoration:none;">Open My Work →</a>';
+      }).catch(function () {});
     })();
   </script>
 </body>

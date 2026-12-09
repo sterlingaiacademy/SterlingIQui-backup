@@ -95,7 +95,7 @@ MIN_SECONDS_PER_SLIDE = 6      # class minutes per content slide
 # Prompt
 # ---------------------------------------------------------------------------
 
-SYSTEM_PROMPT = """You are STERLING IQ's curriculum and slide designer for business-school faculty (MBA, BBA, Retail, Logistics, Travel & Tourism).
+SYSTEM_PROMPT = """You are STERLING IQ's curriculum and slide designer for college faculty in any programme (management, commerce, computer science, engineering, sciences, arts). Pitch depth and examples at the programme's level.
 
 You have two modes:
 

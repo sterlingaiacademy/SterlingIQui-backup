@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>One-Click Full Class Pack — STERLING IQ</title>
+  <title>Class Pack — STERLING IQ</title>
   <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -43,9 +43,10 @@
   <div class="cp-shell">
     {{ site_nav("classpack") }}
 
-    <p class="cp-kicker">4-in-1 Teaching Bundle · Ready for Tomorrow's Class</p>
-    <h1 class="cp-title">One-Click Full Class Pack</h1>
-    <p class="cp-sub">Enter your topic once and generate a Lesson Plan (.docx), Class PPT (.pptx), Teacher's Spoken Script (.pdf), and 5-Question Exit Quiz (.pdf) together.</p>
+    <p class="cp-kicker">Prepare · Everything for one class</p>
+    <h1 class="cp-title">Class Pack</h1>
+    <p class="cp-sub">Enter your subject and topic once. In about 30 seconds you get four files for the same class: a lesson plan (Word), slides (PowerPoint), a teaching script and a 5-question exit quiz with answers (PDF).</p>
+    <div data-examples="classpack" style="margin:-8px 0 22px;"></div>
 
     <div class="cp-grid">
       <form class="cp-card" id="packForm">
@@ -293,6 +294,12 @@
       });
 
       // ---------- My Work (reopen a saved pack) ----------
+      // College setup: programmes and Indian-examples default
+      if (window.SterlingProfile) {
+        SterlingProfile.fillProgrammes(document.getElementById("cpProg"));
+        if (!SterlingHistory.openIdFromUrl()) document.getElementById("cpIndian").checked = SterlingProfile.get().indian !== false;
+      }
+
       (async function reopenFromMyWork() {
         const openId = SterlingHistory.openIdFromUrl();
         if (!openId) return;

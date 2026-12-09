@@ -10,12 +10,12 @@ from typing import Any, Dict, Optional
 from platform_core.llm_client import call_llm
 
 
-CLASS_PACK_SYSTEM_PROMPT = """You are STERLING IQ's All-in-One MBA/BBA Teaching Pack Generator.
+CLASS_PACK_SYSTEM_PROMPT = """You are STERLING IQ's All-in-One Teaching Pack Generator for college faculty in any programme (management, commerce, computer science, engineering, sciences, arts). Pitch the depth at the programme's level (UG or PG).
 Given a Programme, Subject, Topic, Class Duration, and optional Course Outcomes, generate a complete, ready-to-teach 4-in-1 Class Pack.
 
 CRITICAL RULES:
 - Use clean Unicode math symbols (×, Σ, ·, ᵀ, ⁻¹) instead of raw LaTeX backslashes.
-- Keep slide content substantive and postgraduate-grade (no vague placeholders).
+- Keep slide content substantive and at the right level for the programme (no vague placeholders).
 - Do NOT mention minutes/duration on PPT slides (keep timings only in lesson_plan_markdown and teacher_script).
 - Segment times in `lesson_plan_markdown` must add up exactly to the given class duration.
 - Respond with ONLY a valid JSON object (no markdown fences) using this exact schema:
@@ -78,7 +78,7 @@ def generate_class_pack(
         f"Subject: {subject}\n"
         f"Topic: {topic}\n"
         f"Class Duration: {duration} minutes\n"
-        f"Course Outcomes: {cos or 'Align with standard MBA/BBA outcomes'}\n"
+        f"Course Outcomes: {cos or 'Align with standard outcomes for this programme and subject'}\n"
         f"Regional Context: {'Prioritize Indian companies and ₹ figures.' if indian_context else 'Global examples.'}\n\n"
         "Generate the complete 4-in-1 Class Pack (6-7 rich slides, lesson plan, teacher script, and 5-question exit quiz)."
     )

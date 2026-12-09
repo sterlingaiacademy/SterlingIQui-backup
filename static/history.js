@@ -12,11 +12,11 @@
   const TOOLS = {
     ppt: { label: "Slides & Teaching Script", url: "/ppt-builder" },
     classpack: { label: "Class Pack", url: "/class-pack" },
-    platform: { label: "AI Teaching Assistant", url: "/platform" },
+    platform: { label: "Teaching Assistant", url: "/platform" },
     cia: { label: "Question Paper", url: "/cia-setter" },
     evaluator: { label: "Answer Sheet Marking", url: "/answer-evaluator" },
     batch: { label: "Class Marking", url: "/answer-evaluator" },
-    feedback: { label: "Feedback Draft", url: "/feedback-automation" },
+    feedback: { label: "Assignment Feedback", url: "/feedback-automation" },
   };
 
   let dbPromise = null;
@@ -146,7 +146,14 @@
       const el = document.getElementById(id);
       if (!el || el.type === "file") return;
       if (el.type === "checkbox") el.checked = Boolean(value);
-      else el.value = value;
+      else if (el.tagName === "SELECT" && value && !Array.from(el.options).some((o) => o.value === value)) {
+        // e.g. a programme that is no longer in the college setup: keep it selectable
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = value;
+        el.appendChild(opt);
+        el.value = value;
+      } else el.value = value;
     });
   }
 

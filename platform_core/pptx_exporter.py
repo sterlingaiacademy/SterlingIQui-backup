@@ -73,7 +73,7 @@ def _set_slide_bg(slide, color: RGBColor) -> None:
 def build_pptx_bytes(
     content: str,
     title: str = "Faculty Teaching Deck",
-    subtitle: str = "STERLING IQ · Management Education",
+    subtitle: str = "STERLING IQ",
 ) -> bytes:
     """Create a 16:9 .pptx byte stream ready for classroom projection."""
     prs = Presentation()

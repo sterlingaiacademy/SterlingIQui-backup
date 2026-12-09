@@ -111,7 +111,7 @@ def build_exam_paper_docx(
     doc = Document()
     _set_base_style(doc)
 
-    dept = (header.get("dept") or "").strip() or "Department of Management Studies"
+    dept = (header.get("dept") or "").strip() or "Internal Assessment"
     course = (header.get("course") or "").strip() or "Course"
     unit = (header.get("unit") or "").strip()
     marks = (header.get("marks") or "").strip() or "-"

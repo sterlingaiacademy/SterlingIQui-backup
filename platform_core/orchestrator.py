@@ -9,8 +9,11 @@ Agent Orchestrator:
 import re
 from typing import Any, Dict, List, Optional
 
+import json
+
 from platform_core.agents import AGENTS
 from platform_core.llm_client import call_llm
+from platform_core.qt_solver import SPEC_GUIDE, check_reply, solve_spec
 from platform_core.rag_store import retrieve_relevant_chunks
 from platform_core.tools import (
     academic_search,
@@ -26,6 +29,8 @@ def select_agent(user_query: str, requested_agent: str = "auto") -> str:
         return requested_agent
 
     q = user_query.lower()
+    if any(k in q for k in ("assignment problem", "transportation problem", "linear programming", "hungarian")):
+        return "qt_teaching_agent"
     if any(k in q for k in ("case study", "case studies", "failed", "company example", "brand reposition")):
         return "case_study_finder"
     if any(k in q for k in ("pedagogy", "teach this", "role-play", "role play", "simulation", "game", "activity")):
@@ -46,6 +51,97 @@ def select_agent(user_query: str, requested_agent: str = "auto") -> str:
     return "pedagogy_designer"
 
 
+# ---------- QT: let Python do the arithmetic ----------
+
+def _extract_qt_spec(messages: List[Dict[str, str]], context_line: str) -> Dict[str, Any]:
+    """Ask the model to turn the request into a JSON problem spec (no arithmetic)."""
+    recent = [m for m in messages if str(m.get("content") or "").strip()][-6:]
+    transcript = "\n\n".join(
+        f"{'FACULTY' if m.get('role') != 'assistant' else 'ASSISTANT'}: {str(m['content'])[:3000]}" for m in recent
+    )
+    system = (
+        "You convert a Quantitative Techniques request from MBA/BBA faculty into a problem specification "
+        "that a Python solver will compute. Do NOT calculate anything yourself.\n"
+        "If the faculty gave numbers, copy them exactly. If they want a concept explained with a business "
+        "example but gave no numbers, design one realistic Indian business problem (₹, small round numbers "
+        "suited to a classroom) for that concept. For a follow-up such as 'now change the price to 600', "
+        "reuse the previous problem with that change.\n" + context_line + "\n\n" + SPEC_GUIDE
+    )
+    try:
+        raw = call_llm(system_prompt=system, messages=[{"role": "user", "content": transcript}], temperature=0)["reply"]
+    except Exception:
+        return {"type": "none"}
+    m = re.search(r"\{.*\}", raw, re.S)
+    if not m:
+        return {"type": "none"}
+    try:
+        spec = json.loads(m.group(0))
+        return spec if isinstance(spec, dict) else {"type": "none"}
+    except ValueError:
+        return {"type": "none"}
+
+
+def _verified_block(res: Dict[str, Any]) -> str:
+    lines = [f"- {a}: {b}" for a, b in res["rows"]]
+    notes = "\n".join(f"- Note: {n}" for n in res.get("notes") or [])
+    return (
+        "=== VERIFIED BY PYTHON (exact figures) ===\n"
+        f"Problem type: {res['title']}\n"
+        f"Problem used: {res.get('problem_statement') or 'as given by the faculty'}\n"
+        + "\n".join(lines) + ("\n" + notes if notes else "") +
+        "\n\nUse exactly this problem and these numbers. Show the working steps with these figures and do not "
+        "change, re-round or recompute any result. State that the calculations were verified with Python."
+    )
+
+
+# ---------- Lesson plans: segment times must add up ----------
+
+def _minutes_in(text: str) -> Optional[int]:
+    t = (text or "").lower()
+    m = re.search(r"(\d+(?:\.\d+)?)\s*-?\s*(?:hours?|hrs?)\b", t)
+    if m:
+        mins = int(round(float(m.group(1)) * 60))
+        m2 = re.search(r"(?:hours?|hrs?)\s*(?:and\s*)?(\d+)\s*-?\s*(?:minutes?|mins?)\b", t)
+        return mins + (int(m2.group(1)) if m2 else 0)
+    m = re.search(r"(\d+)\s*-?\s*(?:minutes?|mins?)\b", t)
+    return int(m.group(1)) if m else None
+
+
+def _plan_table_totals(reply: str) -> List[int]:
+    """Sum the time column of every Markdown table that has one."""
+    totals: List[int] = []
+    rows: List[List[str]] = []
+
+    def flush():
+        if len(rows) >= 3:
+            head = [h.lower() for h in rows[0]]
+            col = next((i for i, h in enumerate(head) if "time" in h or "min" in h or "duration" in h), None)
+            if col is not None:
+                total, seen = 0, 0
+                for r in rows[2:]:
+                    if col >= len(r) or re.search(r"\btotal\b", " ".join(r).lower()):
+                        continue
+                    mins = _minutes_in(r[col])
+                    if mins is None:
+                        num = re.fullmatch(r"\s*(\d+)\s*", r[col] or "")
+                        mins = int(num.group(1)) if num else None
+                    if mins is not None:
+                        total += mins
+                        seen += 1
+                if seen >= 2:
+                    totals.append(total)
+        rows.clear()
+
+    for line in (reply or "").splitlines():
+        ln = line.strip()
+        if ln.startswith("|") and ln.endswith("|"):
+            rows.append([c.strip() for c in ln[1:-1].split("|")])
+        else:
+            flush()
+    flush()
+    return totals
+
+
 def orchestrate(
     messages: List[Dict[str, str]],
     context: Optional[Dict[str, Any]] = None,
@@ -59,6 +155,14 @@ def orchestrate(
     unit = (ctx.get("unit") or "").strip()
     topic = (ctx.get("topic") or "").strip()
     indian_context = bool(ctx.get("indian_context", True))
+    try:
+        duration = int(float(ctx.get("duration_minutes") or 0)) or None
+    except (TypeError, ValueError):
+        duration = None
+    try:
+        class_size = int(float(ctx.get("class_size") or 0)) or None
+    except (TypeError, ValueError):
+        class_size = None
 
     latest_user = ""
     for m in reversed(messages):
@@ -71,6 +175,8 @@ def orchestrate(
 
     tools_used: List[str] = []
     tool_context_parts: List[str] = []
+    verified: Optional[Dict[str, Any]] = None
+    timing: Optional[Dict[str, Any]] = None
 
     # 1. Knowledge Base (RAG) lookup
     rag_query = f"{subject} {unit} {topic} {latest_user}".strip()
@@ -112,11 +218,6 @@ def orchestrate(
 
     elif agent_id == "qt_teaching_agent":
         expr = math_expression.strip()
-        if not expr:
-            # Auto-detect simple arithmetic/algebraic expression if user wrote one like "2*100 + 3*150"
-            m = re.search(r"([0-9]+(?:\.[0-9]+)?\s*[\+\-\*/\^]\s*[0-9\.\s\+\-\*/\(\)]+)", latest_user)
-            if m:
-                expr = m.group(1).strip()
         if expr:
             math_res = run_python_math(expr)
             if math_res.get("ok"):
@@ -127,6 +228,21 @@ def orchestrate(
                     f"Exact: {math_res['exact']}\n"
                     f"Numeric: {math_res['numeric']}"
                 )
+        spec = _extract_qt_spec(
+            messages,
+            f"Programme: {programme}; Subject: {subject or '-'}; Unit: {unit or '-'}; Topic: {topic or '-'}",
+        )
+        solved = solve_spec(spec)
+        if solved.get("ok"):
+            tools_used.append(f"Python QT Solver ({solved['title']})")
+            tool_context_parts.append(_verified_block(solved))
+            verified = solved
+        elif solved.get("type") not in (None, "none"):
+            verified = {"ok": False, "type": solved.get("type"), "error": solved.get("error")}
+            tool_context_parts.append(
+                "=== PYTHON CHECK FAILED ===\nThe Python solver could not verify this problem "
+                f"({solved.get('error')}). Show your working carefully and tell the faculty to re-check the numbers."
+            )
 
     # 3. Build unified System Prompt with Programme Context
     context_block = (
@@ -135,6 +251,8 @@ def orchestrate(
         f"- Subject: {subject or 'Not specified'}\n"
         f"- Unit: {unit or 'Not specified'}\n"
         f"- Topic: {topic or 'Not specified'}\n"
+        f"- Class duration: {str(duration) + ' minutes' if duration else 'Not specified (use the duration in the request, if any)'}\n"
+        f"- Class size: {str(class_size) + ' students' if class_size else 'Not specified'}\n"
         f"- Regional Focus: {'Prioritize Indian companies, ₹ (lakhs/crores), and Indian market examples.' if indian_context else 'Global / international business examples.'}"
     )
 
@@ -143,9 +261,72 @@ def orchestrate(
         full_system += "\n\n" + "\n\n".join(tool_context_parts)
 
     llm_res = call_llm(system_prompt=full_system, messages=messages)
+    reply = llm_res["reply"]
+
+    # Lesson plans: the segment times must add up to the class duration.
+    if agent_id == "course_planner":
+        expected = _minutes_in(latest_user) or duration
+        if expected:
+            totals = _plan_table_totals(reply)
+            if totals and expected not in totals:
+                nudge = (
+                    f"The time column in your session plan adds up to {totals[0]} minutes, but the class is "
+                    f"{expected} minutes. Rewrite the complete answer so the segment times add up to exactly "
+                    f"{expected} minutes, and add a final line 'Timing check: ... = {expected} min'."
+                )
+                try:
+                    retry = call_llm(
+                        system_prompt=full_system,
+                        messages=[*messages, {"role": "assistant", "content": reply}, {"role": "user", "content": nudge}],
+                    )["reply"]
+                    if expected in _plan_table_totals(retry):
+                        reply = retry
+                        totals = _plan_table_totals(reply)
+                except Exception:
+                    pass
+            if totals:
+                timing = {"expected": expected, "total": totals[0] if expected not in totals else expected,
+                          "ok": expected in totals}
+
+    # Assignments: one variation row per student (or per group for big classes).
+    if agent_id == "assignment_designer" and class_size:
+        target = class_size if class_size <= 60 else -(-class_size // 5)
+        unit_word = "student" if class_size <= 60 else "group (of about 5 students)"
+
+        def variation_rows(text: str) -> int:
+            nums = set()
+            for ln in text.splitlines():
+                mm = re.match(r"\s*\|\s*(?:Student|Group|S|G)?\s*-?\s*(\d{1,3})\s*\|", ln, re.I)
+                if mm:
+                    nums.add(int(mm.group(1)))
+            return len(nums)
+
+        have = variation_rows(reply)
+        if have < target:
+            nudge = (
+                f"The Individualised Variations table has {have} rows, but it needs exactly {target} rows, one per "
+                f"{unit_word}, numbered 1 to {target}, with no two rows the same. Give the complete answer again "
+                f"with the full table."
+            )
+            try:
+                retry = call_llm(
+                    system_prompt=full_system,
+                    messages=[*messages, {"role": "assistant", "content": reply}, {"role": "user", "content": nudge}],
+                )["reply"]
+                if variation_rows(retry) > have:
+                    reply = retry
+                    have = variation_rows(reply)
+            except Exception:
+                pass
+        tools_used.append(f"Variation check ({have}/{target} {unit_word.split(' ')[0]}s)")
+
+    if verified and verified.get("ok"):
+        verified["check"] = check_reply(reply, verified.get("key_values") or [])
 
     return {
-        "reply": llm_res["reply"],
+        "reply": reply,
+        "verified": verified,
+        "timing": timing,
         "provider": llm_res["provider"],
         "agent": {
             "id": agent["id"],

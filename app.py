@@ -17,6 +17,7 @@ from ppt_builder_service import build_slides_pptx_bytes, generate_ppt_and_script
 from platform_core.agents import AGENTS
 from platform_core.docx_exporter import build_docx_bytes
 from platform_core.exam_docx import build_exam_paper_docx
+from platform_core.xlsx_tables import build_tables_xlsx
 from platform_core.orchestrator import orchestrate
 from platform_core.pptx_exporter import build_pptx_bytes
 from platform_core.rag_store import add_document, clear_documents, list_documents
@@ -278,6 +279,23 @@ def _docx_response(docx_bytes: bytes, name: str) -> Response:
         docx_bytes,
         mimetype=DOCX_MIME,
         headers={"Content-Disposition": f'attachment; filename="{slug}.docx"'},
+    )
+
+
+@app.route("/api/export-xlsx-tables", methods=["POST"])
+def export_xlsx_tables():
+    data = request.get_json(silent=True) or {}
+    content = str(data.get("content") or "")[:300000]
+    title = str(data.get("title") or "Faculty output")[:120]
+    try:
+        xlsx = build_tables_xlsx(content, title)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    slug = re.sub(r"[^a-z0-9]+", "-", str(data.get("filename") or "tables").lower()).strip("-")[:80] or "tables"
+    return Response(
+        xlsx,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{slug}.xlsx"'},
     )
 
 

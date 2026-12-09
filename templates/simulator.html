@@ -37,6 +37,9 @@
     .sim-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
     .sim-table th, .sim-table td { border: 1px solid var(--border-strong); padding: 8px 10px; text-align: left; }
     .sim-table th { background: var(--navy); color: #fff; font-weight: 600; }
+    .mx-input { width: 70px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 5px 7px; font-size: 14px; text-align: right; }
+    .mx-work { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; line-height: 1.9; margin-bottom: 14px; white-space: pre; overflow-x: auto; }
+    .mx-work .eq { color: var(--navy); font-weight: 700; }
     .sim-btn { border: none; border-radius: 10px; padding: 10px 16px; background: var(--navy); color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; width: 100%; }
     .sim-prompt { background: var(--gold-soft); border-left: 3px solid var(--gold); padding: 11px 14px; border-radius: 0 10px 10px 0; font-size: 13.5px; color: var(--navy); margin-top: 16px; }
     .nav-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
@@ -53,6 +56,7 @@
     <div class="sim-tabs">
       <button class="sim-tab active" data-sim="seg" type="button">1. Market Segmentation &amp; Channel Game</button>
       <button class="sim-tab" data-sim="be" type="button">2. Pricing &amp; Break-Even Simulator</button>
+      <button class="sim-tab" data-sim="mx" type="button">3. Production Planning with Matrices (QT)</button>
     </div>
 
     <!-- Sim 1: Market Segmentation -->
@@ -138,6 +142,40 @@
         </div>
       </div>
     </div>
+
+    <!-- Sim 3: Matrices in manufacturing (Requirement Analysis PDF, QT demonstration) -->
+    <div class="sim-grid hidden" id="simMx">
+      <div class="sim-card">
+        <div class="sim-field">
+          <label><span>Units of Product A</span><strong id="mxAVal">100</strong></label>
+          <input class="sim-range" id="mxA" type="range" min="0" max="500" step="10" value="100" />
+        </div>
+        <div class="sim-field">
+          <label><span>Units of Product B</span><strong id="mxBVal">150</strong></label>
+          <input class="sim-range" id="mxB" type="range" min="0" max="500" step="10" value="150" />
+        </div>
+        <strong style="font-size:13px;color:var(--navy);">Material per unit (kg) – edit any number to change the problem</strong>
+        <table class="sim-table">
+          <thead><tr><th>Material</th><th>Product A</th><th>Product B</th><th>In stock (kg)</th><th>Price / kg (₹)</th></tr></thead>
+          <tbody>
+            <tr><td>Steel</td><td><input class="mx-input" id="mxSA" type="number" min="0" step="0.5" value="2" aria-label="Steel per unit of A" /></td><td><input class="mx-input" id="mxSB" type="number" min="0" step="0.5" value="3" aria-label="Steel per unit of B" /></td><td><input class="mx-input" id="mxSStock" type="number" min="0" step="10" value="800" aria-label="Steel in stock" /></td><td><input class="mx-input" id="mxSPrice" type="number" min="0" step="5" value="60" aria-label="Steel price per kg" /></td></tr>
+            <tr><td>Plastic</td><td><input class="mx-input" id="mxPA" type="number" min="0" step="0.5" value="1" aria-label="Plastic per unit of A" /></td><td><input class="mx-input" id="mxPB" type="number" min="0" step="0.5" value="2" aria-label="Plastic per unit of B" /></td><td><input class="mx-input" id="mxPStock" type="number" min="0" step="10" value="350" aria-label="Plastic in stock" /></td><td><input class="mx-input" id="mxPPrice" type="number" min="0" step="5" value="90" aria-label="Plastic price per kg" /></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sim-card">
+        <div class="mx-work" id="mxWork"></div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="kpi-label">Steel needed</div><div class="kpi-val" id="mxSteel">650 kg</div></div>
+          <div class="kpi-box"><div class="kpi-label">Plastic needed</div><div class="kpi-val" id="mxPlastic">400 kg</div></div>
+          <div class="kpi-box"><div class="kpi-label">Material cost</div><div class="kpi-val" id="mxCost">₹0</div></div>
+          <div class="kpi-box"><div class="kpi-label">To buy (shortfall)</div><div class="kpi-val" id="mxShort">–</div></div>
+        </div>
+        <div class="sim-prompt">
+          <strong>Ask the Class:</strong> Which material runs out first? If steel prices rise 20%, which mix of A and B keeps material cost lowest for the same 250 units? How would a purchase manager use this matrix every month?
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -150,8 +188,46 @@
           t.classList.add("active");
           document.getElementById("simSeg").classList.toggle("hidden", t.dataset.sim !== "seg");
           document.getElementById("simBe").classList.toggle("hidden", t.dataset.sim !== "be");
+          document.getElementById("simMx").classList.toggle("hidden", t.dataset.sim !== "mx");
         });
       });
+
+      // Sim 3: Matrices – material requirement = (material-per-unit matrix) × (production vector)
+      (function () {
+        const $ = (id) => document.getElementById(id);
+        const n = (id) => Math.max(0, Number($(id).value) || 0);
+        const num = (v) => Number(v.toFixed(2)).toLocaleString("en-IN");
+        function updateMx() {
+          const a = n("mxA"), b = n("mxB");
+          $("mxAVal").textContent = num(a);
+          $("mxBVal").textContent = num(b);
+          const M = [[n("mxSA"), n("mxSB")], [n("mxPA"), n("mxPB")]];
+          const steel = M[0][0] * a + M[0][1] * b;
+          const plastic = M[1][0] * a + M[1][1] * b;
+          const cost = steel * n("mxSPrice") + plastic * n("mxPPrice");
+          const shortS = Math.max(0, steel - n("mxSStock"));
+          const shortP = Math.max(0, plastic - n("mxPStock"));
+          $("mxWork").innerHTML =
+            `| ${M[0][0]}  ${M[0][1]} |   | ${a} |   | <span class="eq">${num(steel)}</span> |  steel (kg)\n` +
+            `| ${M[1][0]}  ${M[1][1]} | × | ${b} | = | <span class="eq">${num(plastic)}</span> |  plastic (kg)\n\n` +
+            `Steel   = ${M[0][0]} × ${a} + ${M[0][1]} × ${b} = <span class="eq">${num(steel)} kg</span>\n` +
+            `Plastic = ${M[1][0]} × ${a} + ${M[1][1]} × ${b} = <span class="eq">${num(plastic)} kg</span>`;
+          $("mxSteel").textContent = num(steel) + " kg";
+          $("mxPlastic").textContent = num(plastic) + " kg";
+          $("mxCost").textContent = formatINR(Math.round(cost));
+          const sh = $("mxShort");
+          if (shortS || shortP) {
+            sh.textContent = [shortS ? `Steel ${num(shortS)} kg` : "", shortP ? `Plastic ${num(shortP)} kg` : ""].filter(Boolean).join(" · ");
+            sh.className = "kpi-val neg";
+          } else {
+            sh.textContent = "None";
+            sh.className = "kpi-val pos";
+          }
+        }
+        ["mxA", "mxB", "mxSA", "mxSB", "mxPA", "mxPB", "mxSStock", "mxPStock", "mxSPrice", "mxPPrice"].forEach((id) =>
+          $(id).addEventListener("input", updateMx));
+        updateMx();
+      })();
 
       // Sim 1: Market Segmentation (exact numbers from Requirements PDF p.4)
       const SEGMENTS = {

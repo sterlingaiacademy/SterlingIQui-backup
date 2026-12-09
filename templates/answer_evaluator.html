@@ -350,6 +350,7 @@
     .class-status.done { background: rgba(42, 123, 95, 0.12); color: var(--emerald); }
     .class-status.check { background: var(--gold-soft); color: #8a6420; }
     .class-status.error, .class-status.needs { background: #fef2f2; color: #991b1b; }
+    .class-err { font-size: 12px; line-height: 1.4; color: #991b1b; margin-top: 4px; max-width: 280px; }
     .class-marks { font-weight: 600; white-space: nowrap; }
     .class-actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
     .class-viewing { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-bottom: 10px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px; color: var(--ink-soft); }
@@ -863,7 +864,7 @@
 
       function statusChip(row) {
         if (row.status === "marking") return '<span class="class-status marking">Marking…</span>';
-        if (row.status === "error") return `<span class="class-status error" title="${escapeHtml(row.error || "")}">Failed</span>`;
+        if (row.status === "error") return `<span class="class-status error">Failed</span><div class="class-err">${escapeHtml(row.error || "")}</div>`;
         if (row.status === "needs") return '<span class="class-status needs">Add photos again</span>';
         if (row.status === "done") {
           return row.checks
@@ -1049,6 +1050,10 @@
           try { data = await resp.json(); } catch (_) { data = { error: `Server error (${resp.status}).` }; }
           if (!resp.ok || data.error) throw new Error(data.error || "Request failed.");
           const reply = data.reply || "";
+          if (readScore(reply).awarded == null) {
+            // No marks in the reply: the marker asked a question instead of marking.
+            throw new Error(`The marker replied instead of marking: "${reply.trim().slice(0, 200)}". Check the question paper, answer key and total, then retry.`);
+          }
           row.conversation = [...conv, { role: "assistant", content: reply }];
           row.report = reply;
           row.status = "done";

@@ -66,9 +66,37 @@ def generate_evaluation_response(
     api_key: Optional[str] = None,
 ) -> Dict[str, Any]:
     result = _generate_evaluation_raw(messages=messages, images=images, provider=provider, api_key=api_key)
+    if _asked_instead_of_marking(messages, result.get("reply") or ""):
+        # The teacher gave everything needed; ask once more for the report.
+        nudge = list(messages) + [
+            {"role": "assistant", "content": result["reply"]},
+            {"role": "user", "content": _MARK_NOW},
+        ]
+        retry = _generate_evaluation_raw(messages=nudge, images=images, provider=provider, api_key=api_key)
+        if retry.get("reply") and "Total Marks Awarded" in retry["reply"]:
+            result = retry
     if result.get("reply"):
         result["reply"] = ensure_off_rubric_checks(clean_document_reply(result["reply"]))
     return result
+
+
+_MARK_NOW = (
+    "Everything you need is in my first message: the question paper, the answer key / rubric, "
+    "the total marks (the line \"Total Marks:\") and the student's answer sheet. Please give the full "
+    "report now. If part of an answer is unreadable, mark what you can and flag it with CHECK."
+)
+
+
+def _asked_instead_of_marking(messages: List[Dict[str, Any]], reply: str) -> bool:
+    """True when a first-turn request had all four inputs but the reply is only a question."""
+    users = [m for m in messages if m.get("role") == "user"]
+    if len(users) != 1 or not reply or "Total Marks Awarded" in reply:
+        return False
+    first = str(users[0].get("content") or "")
+    has_inputs = all(re.search(p, first, re.I) for p in (
+        r"Total Marks:\s*\d", r"Question Paper:\s*\S", r"(Answer Key|Rubric)[^:\n]*:\s*\S", r"Answer Sheet:\s*\S",
+    ))
+    return has_inputs and len(reply) < 600 and "?" in reply
 
 
 _OFF_RUBRIC_RE = re.compile(

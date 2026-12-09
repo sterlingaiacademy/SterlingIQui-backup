@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty AI Platform — STERLING IQ</title>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    body { overflow-y: auto; }
+    .plat-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px 48px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .plat-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .plat-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .plat-header { margin-bottom: 18px; }
+    .plat-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .plat-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(26px, 3.6vw, 36px);
+      font-weight: 600;
+      color: var(--navy);
+      line-height: 1.18;
+    }
+    .plat-sub {
+      color: var(--ink-soft);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+    .ctx-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 180px 1fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+      box-shadow: var(--shadow-soft);
+    }
+    @media (max-width: 980px) {
+      .ctx-bar { grid-template-columns: 1fr 1fr; }
+    }
+    .ctx-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 4px;
+    }
+    .plat-input, .plat-select, .plat-textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .plat-input:focus, .plat-select:focus, .plat-textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      background: var(--surface);
+    }
+    .ctx-toggle {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      padding-bottom: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ctx-toggle input { accent-color: var(--navy); width: 16px; height: 16px; }
+    .plat-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 22px;
+      align-items: start;
+      flex: 1;
+    }
+    @media (max-width: 940px) {
+      .plat-grid { grid-template-columns: 1fr; }
+    }
+    .plat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-soft);
+    }
+    .plat-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+    .agent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 18px;
+    }
+    .agent-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 11px;
+      padding: 9px 11px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .agent-pill:hover { border-color: var(--navy); }
+    .agent-pill.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    .agent-pill-name { font-size: 13px; font-weight: 600; display: block; }
+    .agent-pill-desc { font-size: 11.5px; opacity: 0.78; display: block; margin-top: 2px; }
+    .agent-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(184, 137, 51, 0.16);
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+    .agent-pill.active .agent-badge {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+    .rag-box {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .rag-upload-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .rag-doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .rag-doc-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      background: var(--surface-subtle);
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .plat-output-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 580px;
+    }
+    .plat-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .plat-mini-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .plat-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .plat-thread {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 56vh;
+      padding-right: 4px;
+    }
+    .plat-empty {
+      margin: auto;
+      text-align: center;
+      max-width: 480px;
+      color: var(--ink-muted);
+      font-size: 14px;
+      padding: 36px 16px;
+    }
+    .plat-msg {
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 13.8px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+    .plat-msg.user {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+      white-space: pre-wrap;
+    }
+    .plat-msg.assistant {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+    }
+    .plat-msg.error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+    .orch-trace {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border-strong);
+    }
+    .orch-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(30, 58, 95, 0.08);
+      color: var(--navy);
+    }
+    .orch-chip.tool {
+      background: var(--gold-soft);
+      color: #8a6219;
+    }
+    .plat-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 12.8px;
+      background: var(--surface);
+    }
+    .plat-table th, .plat-table td {
+      border: 1px solid var(--border-strong);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .plat-table th {
+      background: var(--surface-subtle);
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .plat-composer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .plat-composer-row {
+      display: flex;
+      gap: 10px;
+    }
+    .plat-send-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 0 20px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .plat-send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .nav-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .quick-tasks-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .quick-tasks-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+    .quick-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--navy);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .quick-chip:hover {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .saved-item {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .saved-item-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+    .saved-item-meta {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+    .saved-item-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .dl-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .dl-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-float);
+      min-width: 185px;
+      padding: 6px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .dl-option {
+      text-align: left;
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .dl-option:hover {
+      background: var(--surface-subtle);
+      color: var(--navy);
+    }
+  </style>
+</head>
+<body>
+  <div class="plat-shell">
+    <header class="plat-topbar">
+      <a class="plat-brand" href="/">
+        <span class="brand-crest-wrap">
+          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ Logo" class="brand-crest" />
+        </span>
+        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
+      </a>
+
+      <nav class="topbar-actions" aria-label="App navigation">
+        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
+        <span class="nav-btn active">Faculty Platform</span>
+        <a class="nav-btn" href="/cia-setter" style="text-decoration:none;">CIA Setter</a>
+        <a class="nav-btn" href="/answer-evaluator" style="text-decoration:none;">Answer Evaluator</a>
+        <a class="nav-btn" href="/feedback-automation" style="text-decoration:none;">Feedback Drafter</a>
+        <button class="nav-btn" id="openSavedBtn" type="button">Saved Prep <span class="nav-count" id="savedCount">0</span></button>
+        <button class="nav-btn subtle" id="resetPlatBtn" type="button">New Session</button>
+      </nav>
+    </header>
+
+    <section class="plat-header">
+      <p class="plat-kicker">Sterling AI Faculty Assistant · Orchestrated Multi-Agent Platform</p>
+      <h1 class="plat-title">AI Teaching Assistant Platform</h1>
+      <p class="plat-sub">
+        Orchestrator routes your request across 6 specialized faculty agents, grounded in your uploaded syllabus (RAG) and external verification tools.
+      </p>
+    </section>
+
+    <!-- Programme Context Bar -->
+    <section class="ctx-bar" aria-label="Programme Context">
+      <div class="ctx-field">
+        <label for="progSelect">Programme</label>
+        <select class="plat-select" id="progSelect">
+          <option value="MBA" selected>MBA</option>
+          <option value="BBA">BBA</option>
+          <option value="Retail Management">Retail Management</option>
+          <option value="Logistics Management">Logistics Management</option>
+          <option value="Travel & Tourism Management">Travel &amp; Tourism</option>
+        </select>
+      </div>
+      <div class="ctx-field">
+        <label for="subjInput">Subject</label>
+        <input class="plat-input" id="subjInput" type="text" placeholder="e.g. Marketing Management / QT" />
+      </div>
+      <div class="ctx-field">
+        <label for="unitInput">Unit</label>
+        <input class="plat-input" id="unitInput" type="text" placeholder="e.g. Unit 2: Consumer Behaviour" />
+      </div>
+      <div class="ctx-field">
+        <label for="topicInput">Topic</label>
+        <input class="plat-input" id="topicInput" type="text" placeholder="e.g. Market Segmentation" />
+      </div>
+      <label class="ctx-toggle">
+        <input type="checkbox" id="indianToggle" checked />
+        <span>Indian Context (₹)</span>
+      </label>
+    </section>
+
+    <div class="plat-grid">
+      <!-- Left: Agent Orchestrator Selector + Knowledge Base (RAG) -->
+      <aside class="plat-card">
+        <div class="plat-section-title">1. Agent Orchestrator</div>
+        <div class="agent-list" id="agentList">
+          <button class="agent-pill active" type="button" data-agent="auto">
+            <div>
+              <span class="agent-pill-name">Auto-Select Agent</span>
+              <span class="agent-pill-desc">Orchestrator picks best agent &amp; tools</span>
+            </div>
+            <span class="agent-badge">AUTO</span>
+          </button>
+          {% for agent in agents %}
+          <button class="agent-pill" type="button" data-agent="{{ agent.id }}">
+            <div>
+              <span class="agent-pill-name">{{ agent.name }}</span>
+              <span class="agent-pill-desc">{{ agent.tools }}</span>
+            </div>
+            <span class="agent-badge">{{ agent.module }}</span>
+          </button>
+          {% endfor %}
+        </div>
+
+        <div class="rag-box">
+          <div class="plat-section-title">2. Knowledge Base (RAG)</div>
+          <div class="rag-upload-row">
+            <select class="plat-select" id="docTypeSelect">
+              <option value="syllabus">University Syllabus</option>
+              <option value="template">Academic Template</option>
+              <option value="reference">Approved Textbook / Notes</option>
+            </select>
+            <input id="ragFileInput" type="file" accept=".pdf,.txt,.md" style="font-size:12px;" />
+            <div style="display:flex;gap:8px;">
+              <button class="plat-mini-btn" id="uploadDocBtn" type="button" style="flex:1;">Upload to RAG</button>
+              <button class="plat-mini-btn" id="clearRagBtn" type="button">Clear</button>
+            </div>
+          </div>
+          <div class="rag-doc-list" id="ragDocList">
+            <div style="font-size:12px;color:var(--ink-muted);">No documents uploaded yet.</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right: Faculty Review & Final Output -->
+      <section class="plat-card plat-output-card">
+        <div class="plat-toolbar">
+          <span class="plat-section-title" style="margin-bottom:0;">Faculty Review &amp; Final Output</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="plat-mini-btn" id="savePrepBtn" type="button" disabled>Save to My Prep</button>
+            <button class="plat-mini-btn" id="sendCiaBtn" type="button" disabled>Send to CIA Setter</button>
+            <button class="plat-mini-btn" id="copyBtn" type="button" disabled>Copy Output</button>
+            <div class="dl-wrap">
+              <button class="plat-mini-btn" id="downloadMenuBtn" type="button" disabled>Download As ▾</button>
+              <div class="dl-menu hidden" id="downloadMenu">
+                <button class="dl-option" type="button" data-fmt="docx">Word Document (.docx)</button>
+                <button class="dl-option" type="button" data-fmt="pptx">PowerPoint (.pptx)</button>
+                <button class="dl-option" type="button" data-fmt="pdf">PDF Document (.pdf)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="plat-thread" id="platThread">
+          <div class="plat-empty" id="platEmpty">
+            <strong>Sterling AI Faculty Platform Ready</strong>
+            Set your Programme Context above, optionally upload a syllabus to the Knowledge Base (RAG), and ask any request below (e.g., <em>"Find a real Indian case study on failed brand positioning"</em> or <em>"Design a 60-minute interactive lesson plan"</em>).
+          </div>
+        </div>
+
+        <form class="plat-composer" id="platForm">
+          <div class="quick-tasks-wrap" id="quickTasksBar"></div>
+          <input
+            class="plat-input hidden"
+            id="mathExprInput"
+            type="text"
+            placeholder="Optional Python/SymPy expression to verify (e.g. 2*100 + 3*150)"
+          />
+          <div class="plat-composer-row">
+            <input
+              class="plat-input"
+              id="platInput"
+              type="text"
+              placeholder="Write your own prompt, or click a Quick Task above..."
+              autocomplete="off"
+              required
+            />
+            <button class="plat-send-btn" id="platSendBtn" type="submit">Run</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- My Saved Prep Slide-Over Drawer -->
+  <div class="drawer-backdrop hidden" id="savedDrawer" role="dialog" aria-modal="true" aria-label="My Saved Prep">
+    <aside class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title">My Saved Prep</h2>
+          <p class="drawer-sub">Saved lesson plans, cases &amp; assignments</p>
+        </div>
+        <button class="icon-close" id="closeSavedBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="drawer-list" id="savedList"></div>
+    </aside>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="/static/pdf_text_safe.js"></script>
+  <script>
+    (function () {
+      const agentList = document.getElementById("agentList");
+      const mathExprInput = document.getElementById("mathExprInput");
+      const platForm = document.getElementById("platForm");
+      const platInput = document.getElementById("platInput");
+      const platSendBtn = document.getElementById("platSendBtn");
+      const platThread = document.getElementById("platThread");
+      const platEmpty = document.getElementById("platEmpty");
+      const resetPlatBtn = document.getElementById("resetPlatBtn");
+      const savePrepBtn = document.getElementById("savePrepBtn");
+      const sendCiaBtn = document.getElementById("sendCiaBtn");
+      const copyBtn = document.getElementById("copyBtn");
+      const downloadMenuBtn = document.getElementById("downloadMenuBtn");
+      const downloadMenu = document.getElementById("downloadMenu");
+      const quickTasksBar = document.getElementById("quickTasksBar");
+      const openSavedBtn = document.getElementById("openSavedBtn");
+      const closeSavedBtn = document.getElementById("closeSavedBtn");
+      const savedDrawer = document.getElementById("savedDrawer");
+      const savedList = document.getElementById("savedList");
+      const savedCount = document.getElementById("savedCount");
+      const ragFileInput = document.getElementById("ragFileInput");
+      const docTypeSelect = document.getElementById("docTypeSelect");
+      const uploadDocBtn = document.getElementById("uploadDocBtn");
+      const clearRagBtn = document.getElementById("clearRagBtn");
+      const ragDocList = document.getElementById("ragDocList");
+
+      const SAVED_PREP_KEY = "sterling_saved_prep_v1";
+      let selectedAgent = "auto";
+      let conversation = [];
+      let lastReply = "";
+      let lastMeta = null;
+
+      const QUICK_TASKS = {
+        auto: [
+          { label: "Find Indian Case Study", prompt: "Find 3 real-world Indian business case studies for this topic with verifiable source links." },
+          { label: "60-Min Active Class", prompt: "Design 3 experiential teaching methods for a 60-minute class on this topic." },
+          { label: "Anti-Copy Assignment", prompt: "Create an anti-copy-paste field assignment with rubric and viva questions." },
+          { label: "Session Lesson Plan", prompt: "Generate a complete 60-minute syllabus-mapped lesson plan with time allocation." },
+        ],
+        case_study_finder: [
+          { label: "3 Failed Product Cases", prompt: "Find 3 real-world cases of products that failed in the market due to poor strategy." },
+          { label: "Indian Brand Turnaround", prompt: "Find an Indian company that successfully repositioned its brand and expand all 9 sections." },
+          { label: "Discussion Plan", prompt: "Generate a classroom discussion plan and student questions for the top case." },
+        ],
+        pedagogy_designer: [
+          { label: "3 Teaching Methods", prompt: "Suggest 3 distinct active teaching methods (role-play, simulation, debate) for a 60-minute class." },
+          { label: "Classroom Simulation", prompt: "Design a ready-to-run classroom decision-making simulation for 40 students." },
+        ],
+        assignment_designer: [
+          { label: "Local Business Visit", prompt: "Design a local business observation assignment with individualized variations and rubric." },
+          { label: "Field Interview Task", prompt: "Create a field research assignment requiring 10 customer interviews and viva questions." },
+        ],
+        course_planner: [
+          { label: "60-Min Lesson Plan", prompt: "Create a complete 60-minute single-session lesson plan with exact segment timings." },
+          { label: "4-Session Unit Plan", prompt: "Generate a 4-session unit plan mapped to Course Outcomes and assessments." },
+        ],
+        qt_teaching_agent: [
+          { label: "Worked Business Problem", prompt: "Explain this QT concept with a concrete business problem, full numbers, and managerial decision." },
+          { label: "Step-by-Step Solver", prompt: "Provide the formula, step-by-step algorithm, Excel tip, and business interpretation." },
+        ],
+        research_assistant: [
+          { label: "Literature Matrix", prompt: "Find 5 academic papers on this topic and organize them into a Literature Review Matrix with gaps." },
+        ],
+      };
+
+      function renderQuickTasks() {
+        const tasks = QUICK_TASKS[selectedAgent] || QUICK_TASKS.auto;
+        quickTasksBar.innerHTML =
+          '<span class="quick-tasks-label">Quick Tasks (optional):</span>' +
+          tasks
+            .map((t, i) => `<button class="quick-chip" type="button" data-qidx="${i}">${t.label}</button>`)
+            .join("");
+        quickTasksBar.querySelectorAll(".quick-chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const chosen = tasks[Number(chip.dataset.qidx)];
+            if (!chosen) return;
+            const subj = document.getElementById("subjInput").value.trim();
+            const top = document.getElementById("topicInput").value.trim();
+            const suffix = top || subj ? ` (Focus: ${[subj, top].filter(Boolean).join(" — ")})` : "";
+            platInput.value = chosen.prompt + suffix;
+            platForm.requestSubmit();
+          });
+        });
+      }
+      renderQuickTasks();
+
+      agentList.querySelectorAll(".agent-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          agentList.querySelectorAll(".agent-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedAgent = btn.dataset.agent;
+          mathExprInput.classList.toggle("hidden", selectedAgent !== "qt_teaching_agent");
+          renderQuickTasks();
+        });
+      });
+
+      function renderRagDocs(docs) {
+        if (!docs || !docs.length) {
+          ragDocList.innerHTML = '<div style="font-size:12px;color:var(--ink-muted);">No documents uploaded yet.</div>';
+          return;
+        }
+        ragDocList.innerHTML = docs
+          .map((d) => `<div class="rag-doc-item"><span>${d.name}</span><span style="color:var(--ink-muted);">${d.chunks} chunks</span></div>`)
+          .join("");
+      }
+
+      fetch("/api/platform/kb")
+        .then((r) => r.json())
+        .then((d) => renderRagDocs(d.documents || []))
+        .catch(() => {});
+
+      uploadDocBtn.addEventListener("click", async () => {
+        const file = ragFileInput.files && ragFileInput.files[0];
+        if (!file) return alert("Please select a .pdf, .txt, or .md file first.");
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("doc_type", docTypeSelect.value);
+        uploadDocBtn.disabled = true;
+        uploadDocBtn.textContent = "Indexing...";
+        try {
+          const resp = await fetch("/api/platform/kb", { method: "POST", body: fd });
+          const data = await resp.json();
+          if (!resp.ok || data.error) return alert(data.error || "Upload failed");
+          renderRagDocs(data.documents || []);
+          ragFileInput.value = "";
+        } finally {
+          uploadDocBtn.disabled = false;
+          uploadDocBtn.textContent = "Upload to RAG";
+        }
+      });
+
+      clearRagBtn.addEventListener("click", async () => {
+        const resp = await fetch("/api/platform/kb/clear", { method: "POST" });
+        const data = await resp.json();
+        renderRagDocs(data.documents || []);
+      });
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function formatMarkdown(md) {
+        const lines = md.split("\n");
+        let html = "";
+        let inTable = false;
+        let tableRows = [];
+
+        function flushTable() {
+          if (!tableRows.length) return;
+          html += '<table class="plat-table">';
+          tableRows.forEach((row, idx) => {
+            if (idx === 1 && row.every((c) => /^:?-+:?$/.test(c))) return;
+            const tag = idx === 0 ? "th" : "td";
+            html += "<tr>" + row.map((c) => `<${tag}>${escapeHtml(c).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}</${tag}>`).join("") + "</tr>";
+          });
+          html += "</table>";
+          tableRows = [];
+          inTable = false;
+        }
+
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (line.startsWith("|") && line.endsWith("|")) {
+            inTable = true;
+            tableRows.push(line.slice(1, -1).split("|").map((c) => c.trim()));
+          } else {
+            if (inTable) flushTable();
+            if (!line) {
+              html += "<div style='height:7px;'></div>";
+            } else {
+              const formatted = escapeHtml(line)
+                .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+              html += `<div style="margin-bottom:3px;">${formatted}</div>`;
+            }
+          }
+        }
+        if (inTable) flushTable();
+        return html;
+      }
+
+      function appendMessage(role, text, meta) {
+        if (platEmpty) platEmpty.classList.add("hidden");
+        const div = document.createElement("div");
+        div.className = `plat-msg ${role}`;
+        if (role === "assistant") {
+          let traceHtml = "";
+          if (meta && meta.agent) {
+            const tools = (meta.tools_used || []).map((t) => `<span class="orch-chip tool">${escapeHtml(t)}</span>`).join("");
+            traceHtml = `<div class="orch-trace"><span class="orch-chip">${escapeHtml(meta.agent.module)} · ${escapeHtml(meta.agent.name)}</span>${tools}</div>`;
+          }
+          div.innerHTML = traceHtml + formatMarkdown(text);
+        } else {
+          div.textContent = text;
+        }
+        platThread.appendChild(div);
+        platThread.scrollTop = platThread.scrollHeight;
+      }
+
+      platForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = platInput.value.trim();
+        if (!text) return;
+        platInput.value = "";
+        conversation.push({ role: "user", content: text });
+        appendMessage("user", text);
+
+        platSendBtn.disabled = true;
+        platSendBtn.textContent = "Running...";
+        try {
+          const resp = await fetch("/api/platform/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              messages: conversation,
+              agent: selectedAgent,
+              math_expression: mathExprInput.value.trim(),
+              context: {
+                programme: document.getElementById("progSelect").value,
+                subject: document.getElementById("subjInput").value.trim(),
+                unit: document.getElementById("unitInput").value.trim(),
+                topic: document.getElementById("topicInput").value.trim(),
+                indian_context: document.getElementById("indianToggle").checked,
+              },
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok || data.error) {
+            appendMessage("error", data.error || "Orchestrator request failed.");
+            return;
+          }
+          lastReply = data.reply || "";
+          lastMeta = data;
+          conversation.push({ role: "assistant", content: lastReply });
+          appendMessage("assistant", lastReply, data);
+          setActionsEnabled(true);
+        } catch (err) {
+          appendMessage("error", `Network error: ${err.message}`);
+        } finally {
+          platSendBtn.disabled = false;
+          platSendBtn.textContent = "Run";
+        }
+      });
+
+      function setActionsEnabled(enabled) {
+        savePrepBtn.disabled = !enabled;
+        sendCiaBtn.disabled = !enabled;
+        copyBtn.disabled = !enabled;
+        downloadMenuBtn.disabled = !enabled;
+        if (!enabled) downloadMenu.classList.add("hidden");
+      }
+
+      resetPlatBtn.addEventListener("click", () => {
+        conversation = [];
+        lastReply = "";
+        lastMeta = null;
+        platThread.innerHTML = "";
+        platThread.appendChild(platEmpty);
+        platEmpty.classList.remove("hidden");
+        setActionsEnabled(false);
+      });
+
+      // Saved Prep Library (localStorage)
+      function getSavedPrep() {
+        try { return JSON.parse(localStorage.getItem(SAVED_PREP_KEY) || "[]"); }
+        catch { return []; }
+      }
+      function setSavedPrep(items) {
+        localStorage.setItem(SAVED_PREP_KEY, JSON.stringify(items));
+        savedCount.textContent = String(items.length);
+      }
+      function renderSavedDrawer() {
+        const items = getSavedPrep();
+        savedCount.textContent = String(items.length);
+        if (!items.length) {
+          savedList.innerHTML = '<div class="drawer-empty">No saved prep yet. Run any agent and click <strong>Save to My Prep</strong>.</div>';
+          return;
+        }
+        savedList.innerHTML = items
+          .map((item, idx) => `
+            <div class="saved-item">
+              <div class="saved-item-title">${escapeHtml(item.title)}</div>
+              <div class="saved-item-meta">${escapeHtml(item.programme)} · ${escapeHtml(item.agentName)} · ${escapeHtml(item.date)}</div>
+              <div class="saved-item-actions">
+                <button class="plat-mini-btn load-prep-btn" type="button" data-idx="${idx}">Open</button>
+                <button class="plat-mini-btn del-prep-btn" type="button" data-idx="${idx}">Delete</button>
+              </div>
+            </div>
+          `)
+          .join("");
+
+        savedList.querySelectorAll(".load-prep-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const item = getSavedPrep()[Number(b.dataset.idx)];
+            if (!item) return;
+            lastReply = item.content;
+            lastMeta = { agent: { name: item.agentName, module: item.module }, tools_used: item.tools || [] };
+            conversation = [{ role: "assistant", content: lastReply }];
+            platThread.innerHTML = "";
+            appendMessage("assistant", lastReply, lastMeta);
+            setActionsEnabled(true);
+            savedDrawer.classList.add("hidden");
+          });
+        });
+        savedList.querySelectorAll(".del-prep-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const items = getSavedPrep();
+            items.splice(Number(b.dataset.idx), 1);
+            setSavedPrep(items);
+            renderSavedDrawer();
+          });
+        });
+      }
+      renderSavedDrawer();
+
+      openSavedBtn.addEventListener("click", () => {
+        renderSavedDrawer();
+        savedDrawer.classList.remove("hidden");
+      });
+      closeSavedBtn.addEventListener("click", () => savedDrawer.classList.add("hidden"));
+      savedDrawer.addEventListener("click", (e) => {
+        if (e.target === savedDrawer) savedDrawer.classList.add("hidden");
+      });
+
+      savePrepBtn.addEventListener("click", () => {
+        if (!lastReply) return;
+        const subj = document.getElementById("subjInput").value.trim() || "Untitled Subject";
+        const top = document.getElementById("topicInput").value.trim();
+        const prog = document.getElementById("progSelect").value;
+        const items = getSavedPrep();
+        items.unshift({
+          title: top ? `${subj} — ${top}` : subj,
+          programme: prog,
+          agentName: (lastMeta && lastMeta.agent && lastMeta.agent.name) || "Faculty Agent",
+          module: (lastMeta && lastMeta.agent && lastMeta.agent.module) || "AI",
+          tools: (lastMeta && lastMeta.tools_used) || [],
+          date: new Date().toLocaleDateString(),
+          content: lastReply,
+        });
+        setSavedPrep(items.slice(0, 30));
+        const orig = savePrepBtn.textContent;
+        savePrepBtn.textContent = "Saved!";
+        setTimeout(() => { savePrepBtn.textContent = orig; }, 1400);
+      });
+
+      sendCiaBtn.addEventListener("click", () => {
+        if (!lastReply) return;
+        localStorage.setItem("sterling_cia_handoff", JSON.stringify({
+          course: document.getElementById("subjInput").value.trim(),
+          unit: document.getElementById("topicInput").value.trim() || document.getElementById("unitInput").value.trim(),
+          notes: lastReply.slice(0, 2500),
+        }));
+        window.location.href = "/cia-setter";
+      });
+
+      downloadMenuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        downloadMenu.classList.toggle("hidden");
+      });
+      document.addEventListener("click", () => downloadMenu.classList.add("hidden"));
+
+      async function downloadServerFile(endpoint, ext) {
+        const orig = downloadMenuBtn.textContent;
+        downloadMenuBtn.disabled = true;
+        downloadMenuBtn.textContent = `Building ${ext.toUpperCase()}...`;
+        try {
+          const prog = document.getElementById("progSelect").value;
+          const subj = document.getElementById("subjInput").value.trim() || "Management Education";
+          const top = document.getElementById("topicInput").value.trim() || document.getElementById("unitInput").value.trim();
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              content: lastReply,
+              title: top ? `${subj}: ${top}` : subj,
+              subtitle: `${prog} · ${(lastMeta && lastMeta.agent && lastMeta.agent.name) || "STERLING IQ"}`,
+            }),
+          });
+          if (!resp.ok) return alert(`Could not generate ${ext.toUpperCase()}.`);
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${subj.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "sterling"}-output.${ext}`;
+          a.click();
+          URL.revokeObjectURL(url);
+        } finally {
+          downloadMenuBtn.disabled = false;
+          downloadMenuBtn.textContent = orig;
+        }
+      }
+
+      function downloadPdfOutput() {
+        if (!lastReply || !window.jspdf || !window.jspdf.jsPDF) return;
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: "pt", format: "a4" });
+        const margin = 42;
+        const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
+        const pageHeight = doc.internal.pageSize.getHeight();
+        let y = margin;
+
+        doc.setFont("times", "bold");
+        doc.setFontSize(13);
+        doc.text("Sterling AI Faculty Platform - Output", margin, y);
+        y += 22;
+
+        doc.setFont("times", "normal");
+        doc.setFontSize(10.5);
+        const safe = lastReply.replace(/₹/g, "Rs. ").replace(/—/g, "-").replace(/\*\*/g, "");
+        for (const para of safe.split("\n")) {
+          const lines = doc.splitTextToSize(para || " ", maxWidth);
+          for (const line of lines) {
+            if (y + 15 > pageHeight - margin) {
+              doc.addPage();
+              y = margin;
+            }
+            doc.text(line, margin, y);
+            y += 15;
+          }
+        }
+        doc.save("faculty-platform-output.pdf");
+      }
+
+      downloadMenu.querySelectorAll(".dl-option").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          downloadMenu.classList.add("hidden");
+          if (!lastReply) return;
+          const fmt = opt.dataset.fmt;
+          if (fmt === "docx") downloadServerFile("/api/export-docx", "docx");
+          else if (fmt === "pptx") downloadServerFile("/api/platform/export-pptx", "pptx");
+          else if (fmt === "pdf") downloadPdfOutput();
+        });
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        if (!lastReply) return;
+        const orig = copyBtn.textContent;
+        await navigator.clipboard.writeText(lastReply);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = orig; }, 1400);
+      });
+    })();
+  </script>
+</body>
+</html>

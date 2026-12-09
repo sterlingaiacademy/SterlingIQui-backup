@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assessment &amp; Feedback Automation — STERLING IQ</title>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    body {
+      overflow-y: auto;
+    }
+    .fb-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0 24px 48px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .fb-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .fb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .fb-header {
+      margin-bottom: 22px;
+    }
+    .fb-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .fb-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.18;
+      color: var(--navy);
+    }
+    .fb-sub {
+      color: var(--ink-soft);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+    .fb-grid {
+      display: grid;
+      grid-template-columns: minmax(330px, 440px) 1fr;
+      gap: 24px;
+      align-items: start;
+      flex: 1;
+    }
+    @media (max-width: 940px) {
+      .fb-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .fb-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-soft);
+    }
+    .fb-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: var(--surface-subtle);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .fb-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .fb-tab.active {
+      background: var(--navy);
+      color: #fff;
+    }
+    .fb-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    .fb-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .fb-field {
+      margin-bottom: 13px;
+    }
+    .fb-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 5px;
+    }
+    .fb-input,
+    .fb-textarea,
+    .fb-select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--bg);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .fb-input:focus,
+    .fb-textarea:focus,
+    .fb-select:focus {
+      outline: none;
+      border-color: var(--navy);
+      background: var(--surface);
+    }
+    .fb-textarea {
+      resize: vertical;
+      min-height: 78px;
+      line-height: 1.45;
+    }
+    .fb-upload-box {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin-top: 8px;
+    }
+    .fb-upload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fb-thumbs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .fb-thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+    }
+    .fb-primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      background: var(--navy);
+      color: #fff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .fb-primary-btn:hover:not(:disabled) {
+      background: var(--navy-hover);
+    }
+    .fb-primary-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .fb-output-card {
+      display: flex;
+      flex-direction: column;
+      min-height: 560px;
+    }
+    .fb-output-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .fb-toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fb-mini-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .fb-mini-btn:hover:not(:disabled) {
+      border-color: var(--navy);
+      background: var(--surface);
+    }
+    .fb-mini-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .fb-thread {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 64vh;
+      padding-right: 4px;
+    }
+    .fb-empty {
+      margin: auto;
+      text-align: center;
+      max-width: 450px;
+      color: var(--ink-muted);
+      font-size: 14px;
+      padding: 40px 16px;
+    }
+    .fb-empty strong {
+      display: block;
+      color: var(--ink);
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+    .fb-msg {
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 13.8px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+    .fb-msg.user {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+    .fb-msg.assistant {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+    .fb-msg.error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      white-space: pre-wrap;
+    }
+    .fb-followup {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .fb-followup input {
+      flex: 1;
+    }
+    .fb-followup button {
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .fb-followup button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .nav-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+  </style>
+</head>
+<body>
+  <div class="fb-shell">
+    <header class="fb-topbar">
+      <a class="fb-brand" href="/">
+        <span class="brand-crest-wrap">
+          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ Logo" class="brand-crest" />
+        </span>
+        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
+      </a>
+
+      <nav class="topbar-actions" aria-label="App navigation">
+        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
+        <a class="nav-btn" href="/cia-setter" style="text-decoration:none;">CIA Setter</a>
+        <a class="nav-btn" href="/answer-evaluator" style="text-decoration:none;">Answer Evaluator</a>
+        <span class="nav-btn active">Feedback Drafter</span>
+        <button class="nav-btn subtle" id="resetBtn" type="button">New Session</button>
+      </nav>
+    </header>
+
+    <section class="fb-header">
+      <p class="fb-kicker">Faculty Tool · Formative Feedback &amp; Workflow</p>
+      <h1 class="fb-title">Assessment &amp; Feedback Automation</h1>
+      <p class="fb-sub">
+        Draft rubric-based written feedback with exact student quotes (never marks or grades), or get step-by-step help with your Make.com workflow.
+      </p>
+    </section>
+
+    <div class="fb-grid">
+      <!-- Left: Two-Mode Panel -->
+      <div class="fb-card">
+        <div class="fb-tabs" role="tablist">
+          <button class="fb-tab active" id="tabDraftBtn" type="button">Draft Feedback</button>
+          <button class="fb-tab" id="tabMakeBtn" type="button">Make.com Guide</button>
+        </div>
+
+        <!-- Mode 1: Draft Feedback -->
+        <form id="draftForm">
+          <div class="fb-form-row">
+            <div class="fb-field">
+              <label for="rollInput">Roll Code</label>
+              <input class="fb-input" id="rollInput" type="text" placeholder="e.g. S01 (Optional)" />
+            </div>
+            <div class="fb-field">
+              <label for="wordLimitInput">Word Limit</label>
+              <input class="fb-input" id="wordLimitInput" type="number" min="50" max="500" value="150" />
+            </div>
+          </div>
+
+          <div class="fb-field">
+            <label for="rubricInput">Rubric Criteria (C1, C2, C3...) *</label>
+            <textarea class="fb-textarea" id="rubricInput" placeholder="e.g.&#10;C1: Names a clear target segment&#10;C2: Gives evidence of demand&#10;C3: Suggests one practical marketing action" required></textarea>
+          </div>
+
+          <div class="fb-field">
+            <label for="studentAnswerInput">Student's Answer (Text and/or Photo)</label>
+            <textarea class="fb-textarea" id="studentAnswerInput" placeholder="Paste the student's answer here, or upload an image below..."></textarea>
+
+            <div class="fb-upload-box">
+              <div class="fb-upload-row">
+                <span>Upload answer image (JPG, PNG, WEBP):</span>
+                <input id="answerImagesInput" type="file" accept="image/*" multiple style="font-size:12px;max-width:210px;" />
+              </div>
+              <div class="fb-thumbs hidden" id="imageThumbs"></div>
+            </div>
+          </div>
+
+          <button class="fb-primary-btn" id="draftSubmitBtn" type="submit">Draft Feedback</button>
+        </form>
+
+        <!-- Mode 2: Make.com Workflow Guide -->
+        <form id="makeForm" class="hidden">
+          <div class="fb-field">
+            <label for="makeStepSelect">Workflow Step or Task</label>
+            <select class="fb-select" id="makeStepSelect">
+              <option value="prompt">Generate Make.com Gemini prompt from my rubric</option>
+              <option value="Step A">Step A: Prepare Google Form, Sheet &amp; Make.com</option>
+              <option value="Step B">Step B: Scenario 1 (Form → AI → Sheet)</option>
+              <option value="Step C">Step C: Teacher Approval in Google Sheet</option>
+              <option value="Step D">Step D: Scenario 2 (Sheet → Gmail Draft)</option>
+              <option value="Step E">Step E: Test &amp; Verify Scenarios</option>
+              <option value="troubleshoot">Troubleshoot an issue / Free plan limits</option>
+            </select>
+          </div>
+
+          <div class="fb-field">
+            <label for="makeSubjectInput">Subject / Course</label>
+            <input class="fb-input" id="makeSubjectInput" type="text" placeholder="e.g. Marketing Management" />
+          </div>
+
+          <div class="fb-field">
+            <label for="makeNotesInput">Rubric or Question / Issue *</label>
+            <textarea class="fb-textarea" id="makeNotesInput" placeholder="Paste your rubric criteria (for prompt generation) or describe where you are stuck in Make.com..." required></textarea>
+          </div>
+
+          <button class="fb-primary-btn" id="makeSubmitBtn" type="submit">Get Make.com Guidance</button>
+        </form>
+      </div>
+
+      <!-- Right: Output & Follow-up -->
+      <section class="fb-card fb-output-card">
+        <div class="fb-output-toolbar">
+          <span class="fb-card-title" style="margin-bottom:0;">Draft Output</span>
+          <div class="fb-toolbar-actions">
+            <button class="fb-mini-btn" id="copyOutputBtn" type="button" disabled>Copy Output</button>
+            <button class="fb-mini-btn" id="downloadPdfBtn" type="button" disabled>Download PDF</button>
+          </div>
+        </div>
+
+        <div class="fb-thread" id="fbThread">
+          <div class="fb-empty" id="fbEmptyState">
+            <strong>Ready to draft feedback</strong>
+            Enter your rubric criteria and a student answer on the left, or switch to <em>Make.com Guide</em> to set up your automation workflow.
+          </div>
+        </div>
+
+        <form class="fb-followup" id="followupForm">
+          <input
+            class="fb-input"
+            id="followupInput"
+            type="text"
+            placeholder="Paste another student's answer, shorten the draft, or ask the next Make.com step..."
+            autocomplete="off"
+          />
+          <button id="followupBtn" type="submit">Send</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="/static/pdf_text_safe.js"></script>
+  <script>
+    (function () {
+      const tabDraftBtn = document.getElementById("tabDraftBtn");
+      const tabMakeBtn = document.getElementById("tabMakeBtn");
+      const draftForm = document.getElementById("draftForm");
+      const makeForm = document.getElementById("makeForm");
+      const followupForm = document.getElementById("followupForm");
+      const followupInput = document.getElementById("followupInput");
+      const fbThread = document.getElementById("fbThread");
+      const fbEmptyState = document.getElementById("fbEmptyState");
+      const draftSubmitBtn = document.getElementById("draftSubmitBtn");
+      const makeSubmitBtn = document.getElementById("makeSubmitBtn");
+      const followupBtn = document.getElementById("followupBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const copyOutputBtn = document.getElementById("copyOutputBtn");
+      const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+      const answerImagesInput = document.getElementById("answerImagesInput");
+      const imageThumbs = document.getElementById("imageThumbs");
+
+      let conversation = [];
+      let uploadedImages = [];
+      let lastAssistantReply = "";
+
+      tabDraftBtn.addEventListener("click", () => {
+        tabDraftBtn.classList.add("active");
+        tabMakeBtn.classList.remove("active");
+        draftForm.classList.remove("hidden");
+        makeForm.classList.add("hidden");
+      });
+
+      tabMakeBtn.addEventListener("click", () => {
+        tabMakeBtn.classList.add("active");
+        tabDraftBtn.classList.remove("active");
+        makeForm.classList.remove("hidden");
+        draftForm.classList.add("hidden");
+      });
+
+      answerImagesInput.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        uploadedImages = [];
+        imageThumbs.innerHTML = "";
+        if (!files.length) {
+          imageThumbs.classList.add("hidden");
+          return;
+        }
+        for (const file of files) {
+          const dataUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.readAsDataURL(file);
+          });
+          uploadedImages.push(dataUrl);
+          const img = document.createElement("img");
+          img.src = dataUrl;
+          img.alt = file.name;
+          img.className = "fb-thumb";
+          imageThumbs.appendChild(img);
+        }
+        imageThumbs.classList.remove("hidden");
+      });
+
+      function setBusy(isBusy) {
+        draftSubmitBtn.disabled = isBusy;
+        makeSubmitBtn.disabled = isBusy;
+        followupBtn.disabled = isBusy;
+        draftSubmitBtn.textContent = isBusy ? "Drafting..." : "Draft Feedback";
+        makeSubmitBtn.textContent = isBusy ? "Loading..." : "Get Make.com Guidance";
+      }
+
+      function updateExportButtons() {
+        const hasReply = Boolean(lastAssistantReply);
+        copyOutputBtn.disabled = !hasReply;
+        downloadPdfBtn.disabled = !hasReply;
+      }
+
+      function appendMessage(role, text) {
+        if (fbEmptyState) fbEmptyState.classList.add("hidden");
+        const div = document.createElement("div");
+        div.className = `fb-msg ${role}`;
+        div.textContent = text;
+        fbThread.appendChild(div);
+        fbThread.scrollTop = fbThread.scrollHeight;
+      }
+
+      async function sendRequest() {
+        setBusy(true);
+        try {
+          const resp = await fetch("/api/feedback-automation", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              messages: conversation,
+              images: uploadedImages,
+            }),
+          });
+          const data = await resp.json();
+          if (!resp.ok || data.error) {
+            appendMessage("error", data.error || "Request failed.");
+            return;
+          }
+          const reply = data.reply || "";
+          conversation.push({ role: "assistant", content: reply });
+          lastAssistantReply = reply;
+          appendMessage("assistant", reply);
+          updateExportButtons();
+        } catch (err) {
+          appendMessage("error", `Network error: ${err.message}`);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      draftForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const roll = document.getElementById("rollInput").value.trim() || "Not provided";
+        const wordLimit = document.getElementById("wordLimitInput").value.trim() || "150";
+        const rubric = document.getElementById("rubricInput").value.trim();
+        const answer = document.getElementById("studentAnswerInput").value.trim();
+
+        if (!answer && uploadedImages.length === 0) {
+          appendMessage("error", "Please paste the student's answer or upload an image.");
+          return;
+        }
+
+        const parts = [
+          `Draft feedback for Roll code: ${roll}`,
+          `Word limit: ${wordLimit} words`,
+          `Rubric:\n${rubric}`,
+        ];
+        if (answer) {
+          parts.push(`Student Answer:\n${answer}`);
+        } else {
+          parts.push(`Student Answer: Attached as ${uploadedImages.length} image(s).`);
+        }
+
+        const userText = parts.join("\n\n");
+        conversation = [{ role: "user", content: userText }];
+        fbThread.innerHTML = "";
+        appendMessage("user", userText);
+        sendRequest();
+      });
+
+      makeForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const step = document.getElementById("makeStepSelect").value;
+        const subject = document.getElementById("makeSubjectInput").value.trim();
+        const notes = document.getElementById("makeNotesInput").value.trim();
+
+        let header = `I am on ${step} of the Make.com workflow. Please guide me on ${step}.`;
+        if (step === "prompt") {
+          header = "I am on Step B (Scenario 1). Please write the ready-to-paste Make.com Gemini prompt for my subject and rubric below.";
+        } else if (step === "troubleshoot") {
+          header = "I need help troubleshooting my Make.com workflow or checking free plan limits.";
+        }
+
+        const lines = [header];
+        if (subject) lines.push(`Subject: ${subject}`);
+        lines.push(`Details / Rubric:\n${notes}`);
+
+        const userText = lines.join("\n\n");
+        conversation = [{ role: "user", content: userText }];
+        fbThread.innerHTML = "";
+        appendMessage("user", userText);
+        sendRequest();
+      });
+
+      followupForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = followupInput.value.trim();
+        if (!text) return;
+        followupInput.value = "";
+        conversation.push({ role: "user", content: text });
+        appendMessage("user", text);
+        sendRequest();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        conversation = [];
+        lastAssistantReply = "";
+        fbThread.innerHTML = "";
+        fbThread.appendChild(fbEmptyState);
+        fbEmptyState.classList.remove("hidden");
+        updateExportButtons();
+      });
+
+      copyOutputBtn.addEventListener("click", async () => {
+        if (!lastAssistantReply) return;
+        const orig = copyOutputBtn.textContent;
+        await navigator.clipboard.writeText(lastAssistantReply);
+        copyOutputBtn.textContent = "Copied!";
+        setTimeout(() => { copyOutputBtn.textContent = orig; }, 1400);
+      });
+
+      downloadPdfBtn.addEventListener("click", () => {
+        if (!lastAssistantReply) return;
+        if (window.jspdf && window.jspdf.jsPDF) {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ unit: "pt", format: "a4" });
+          const margin = 44;
+          const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
+          const pageHeight = doc.internal.pageSize.getHeight();
+          let y = margin;
+
+          doc.setFont("times", "bold");
+          doc.setFontSize(13);
+          doc.text("Assessment & Feedback Draft (Faculty Review)", margin, y);
+          y += 22;
+
+          doc.setFont("times", "normal");
+          doc.setFontSize(11);
+          const safe = lastAssistantReply
+            .replace(/```[a-z]*\n?/gi, "")
+            .replace(/```/g, "")
+            .replace(/₹/g, "Rs. ")
+            .replace(/—/g, "-");
+
+          for (const para of safe.split("\n")) {
+            const lines = doc.splitTextToSize(para || " ", maxWidth);
+            for (const line of lines) {
+              if (y + 16 > pageHeight - margin) {
+                doc.addPage();
+                y = margin;
+              }
+              doc.text(line, margin, y);
+              y += 16;
+            }
+          }
+          doc.save("feedback-draft.pdf");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

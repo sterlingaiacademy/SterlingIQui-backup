@@ -1,0 +1,11 @@
+.env
+.venv/
+.venv-mac/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local backups and generated samples
+.backup-*/
+*.pptx
+.claude/

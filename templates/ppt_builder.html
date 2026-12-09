@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class PPT &amp; Teaching Script Builder — STERLING IQ</title>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    body { overflow-y: auto; }
+    .ppt-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px 48px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .ppt-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .ppt-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .ppt-header { margin-bottom: 20px; }
+    .ppt-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .ppt-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 600;
+      color: var(--navy);
+      line-height: 1.18;
+    }
+    .ppt-sub { color: var(--ink-soft); font-size: 14px; margin-top: 6px; }
+    .ppt-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      gap: 24px;
+      align-items: start;
+      flex: 1;
+    }
+    @media (max-width: 940px) {
+      .ppt-grid { grid-template-columns: 1fr; }
+    }
+    .ppt-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-soft);
+    }
+    .ppt-card-title { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 14px; }
+    .ppt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ppt-field { margin-bottom: 13px; }
+    .ppt-field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 5px;
+    }
+    .ppt-input, .ppt-textarea, .ppt-select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .ppt-input:focus, .ppt-textarea:focus, .ppt-select:focus {
+      outline: none;
+      border-color: var(--navy);
+      background: var(--surface);
+    }
+    .ppt-textarea { resize: vertical; min-height: 76px; line-height: 1.45; }
+    .ppt-checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .ppt-check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      cursor: pointer;
+    }
+    .ppt-check input { accent-color: var(--navy); }
+    .ppt-btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .ppt-primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      background: var(--navy);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ppt-primary-btn:hover:not(:disabled) { background: var(--navy-hover); }
+    .ppt-secondary-btn {
+      width: 100%;
+      border: 1px solid var(--navy);
+      border-radius: 12px;
+      padding: 10px 16px;
+      background: transparent;
+      color: var(--navy);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ppt-secondary-btn:hover:not(:disabled) { background: rgba(30, 58, 95, 0.06); }
+    .ppt-primary-btn:disabled, .ppt-secondary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .ppt-output-card { display: flex; flex-direction: column; min-height: 580px; }
+    .ppt-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .ppt-mini-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ppt-mini-btn.accent {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .ppt-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ppt-thread {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 64vh;
+      padding-right: 4px;
+    }
+    .ppt-empty {
+      margin: auto;
+      text-align: center;
+      max-width: 470px;
+      color: var(--ink-muted);
+      font-size: 14px;
+      padding: 40px 16px;
+    }
+    .slide-preview {
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .slide-preview-head {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .slide-preview-title { font-size: 14px; font-weight: 600; }
+    .slide-time-pill {
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .slide-preview-body { padding: 14px 16px; }
+    .slide-bullets {
+      margin: 0 0 12px 18px;
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .slide-script-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--ink-soft);
+      line-height: 1.55;
+    }
+    .slide-script-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .ppt-chat-msg {
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .ppt-chat-msg.user { background: var(--surface-subtle); border: 1px solid var(--border); color: var(--ink-soft); }
+    .ppt-chat-msg.assistant { background: var(--bg); border: 1px solid var(--border-strong); color: var(--ink); }
+    .ppt-chat-msg.error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .ppt-followup {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .ppt-followup input { flex: 1; }
+    .ppt-followup button {
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .ppt-followup button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .nav-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .deck-view { display: flex; flex-direction: column; gap: 14px; }
+    .deck-badge {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gold);
+      background: rgba(184, 137, 51, 0.12);
+      border-radius: 999px;
+      padding: 1px 8px;
+      vertical-align: middle;
+    }
+    .ppt-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      background: var(--bg);
+    }
+    .ppt-spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(30, 58, 95, 0.2);
+      border-top-color: var(--navy);
+      animation: ppt-spin 0.8s linear infinite;
+      flex: none;
+    }
+    @keyframes ppt-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .ppt-spinner { animation: none; } }
+    .ppt-status-time { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+    .slide-block-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin: 2px 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ppt-shell">
+    <header class="ppt-topbar">
+      <a class="ppt-brand" href="/">
+        <span class="brand-crest-wrap">
+          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ Logo" class="brand-crest" />
+        </span>
+        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
+      </a>
+
+      <nav class="topbar-actions" aria-label="App navigation">
+        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
+        <a class="nav-btn" href="/platform" style="text-decoration:none;">Faculty Platform</a>
+        <a class="nav-btn" href="/cia-setter" style="text-decoration:none;">CIA Setter</a>
+        <span class="nav-btn active">PPT &amp; Script</span>
+        <button class="nav-btn subtle" id="resetDeckBtn" type="button">New Deck</button>
+      </nav>
+    </header>
+
+    <section class="ppt-header">
+      <p class="ppt-kicker">Faculty Tool · Classroom Presentation &amp; Teaching Guide</p>
+      <h1 class="ppt-title">Class PPT &amp; Teaching Script Builder</h1>
+      <p class="ppt-sub">
+        Generate a classroom-ready PowerPoint (.pptx) with real-world applications, examples &amp; case studies — plus a matching Teacher's Script PDF on how to teach each slide in class.
+      </p>
+    </section>
+
+    <div class="ppt-grid">
+      <!-- Left: Guided Builder -->
+      <form class="ppt-card" id="pptForm">
+        <div class="ppt-card-title">Class &amp; Slide Setup</div>
+
+        <div class="ppt-row">
+          <div class="ppt-field">
+            <label for="progSelect">Programme</label>
+            <select class="ppt-select" id="progSelect">
+              <option value="MBA" selected>MBA</option>
+              <option value="BBA">BBA</option>
+              <option value="Retail Management">Retail Management</option>
+              <option value="Logistics Management">Logistics Management</option>
+              <option value="Travel & Tourism">Travel &amp; Tourism</option>
+            </select>
+          </div>
+          <div class="ppt-field">
+            <label for="durationInput">Class Duration (mins)</label>
+            <input class="ppt-input" id="durationInput" type="number" min="15" value="60" />
+          </div>
+        </div>
+
+        <div class="ppt-field">
+          <label for="subjectInput">Subject / Course</label>
+          <input class="ppt-input" id="subjectInput" type="text" placeholder="e.g. Quantitative Techniques / Marketing" />
+        </div>
+
+        <div class="ppt-field">
+          <label for="topicInput">Topic to Teach</label>
+          <input class="ppt-input" id="topicInput" type="text" placeholder="e.g. Matrices & MRP / Market Segmentation" />
+        </div>
+
+        <div class="ppt-field">
+          <label>Include in PPT &amp; Script</label>
+          <div class="ppt-checks">
+            <label class="ppt-check"><input type="checkbox" name="inc" value="Core Theory & Intuition" checked /><span>Core Theory</span></label>
+            <label class="ppt-check"><input type="checkbox" name="inc" value="Real-World Business Applications" checked /><span>Real-World Uses</span></label>
+            <label class="ppt-check"><input type="checkbox" name="inc" value="Worked Numerical / Practical Example" checked /><span>Worked Example</span></label>
+            <label class="ppt-check"><input type="checkbox" name="inc" value="Indian / Global Case Study" checked /><span>Case Study</span></label>
+            <label class="ppt-check"><input type="checkbox" name="inc" value="Recent Research & Academic Citations" /><span>Research &amp; Studies</span></label>
+            <label class="ppt-check"><input type="checkbox" name="inc" value="Classroom Activity & Discussion Questions" checked /><span>Class Activity</span></label>
+            <label class="ppt-check"><input type="checkbox" name="inc" value="Key Takeaways & Summary" checked /><span>Key Takeaways</span></label>
+          </div>
+        </div>
+
+        <div class="ppt-field">
+          <label for="promptInput">Your Prompt / Special Instructions (Optional)</label>
+          <textarea class="ppt-textarea" id="promptInput" placeholder="e.g. Focus on Tata Motors & Zomato, keep 8 slides, include a 10-minute group exercise..."></textarea>
+        </div>
+
+        <div class="ppt-btn-stack">
+          <button class="ppt-primary-btn" id="generateDeckBtn" type="submit">Generate PPT &amp; Teaching Script</button>
+          <button class="ppt-secondary-btn" id="askFirstBtn" type="button">Let AI Ask Me What to Include</button>
+        </div>
+      </form>
+
+      <!-- Right: Slide Preview + Teaching Script + Downloads -->
+      <section class="ppt-card ppt-output-card">
+        <div class="ppt-toolbar">
+          <span class="ppt-card-title" style="margin-bottom:0;">Slides &amp; Classroom Teaching Script</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="ppt-mini-btn" id="cancelBtn" type="button" hidden>Cancel</button>
+            <button class="ppt-mini-btn accent" id="dlPptxBtn" type="button" disabled>Download Class PPT (.pptx)</button>
+            <button class="ppt-mini-btn" id="dlScriptPdfBtn" type="button" disabled aria-label="Download Teaching Script (PDF)" title="Opens the print dialog. Choose &quot;Save as PDF&quot;.">Teaching Script (PDF)</button>
+          </div>
+        </div>
+
+        <div class="ppt-thread" id="pptThread">
+          <div class="ppt-empty" id="pptEmpty">
+            <strong>Ready to build your class deck</strong>
+            Enter a topic and click <em>Generate PPT &amp; Teaching Script</em> — or click <em>Let AI Ask Me What to Include</em> to plan it interactively.
+          </div>
+        </div>
+
+        <form class="ppt-followup" id="followupForm">
+          <input
+            class="ppt-input"
+            id="followupInput"
+            type="text"
+            placeholder="Reply to AI's questions, or ask to add/edit slides (e.g. 'Add a case on Blinkit')..."
+            autocomplete="off"
+          />
+          <button id="followupBtn" type="submit">Send</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const pptForm = $("pptForm");
+      const askFirstBtn = $("askFirstBtn");
+      const followupForm = $("followupForm");
+      const followupInput = $("followupInput");
+      const generateDeckBtn = $("generateDeckBtn");
+      const followupBtn = $("followupBtn");
+      const resetDeckBtn = $("resetDeckBtn");
+      const cancelBtn = $("cancelBtn");
+      const dlPptxBtn = $("dlPptxBtn");
+      const dlScriptPdfBtn = $("dlScriptPdfBtn");
+      const pptThread = $("pptThread");
+      const pptEmpty = $("pptEmpty");
+
+      // Planning chat (Mode A questions) before a deck exists.
+      let conversation = [];
+      // The teacher's original request, kept so edits can be sent compactly.
+      let firstRequest = "";
+      let currentDeck = null;
+      let deckView = null;
+      let controller = null;
+      let statusEl = null;
+      let statusTimer = null;
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function slugify(text, fallback) {
+        return (String(text || fallback).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")) || fallback;
+      }
+
+      // ---------- Busy / progress ----------
+
+      function statusMessage(seconds, editing) {
+        if (editing) return seconds < 25 ? "Updating your deck…" : "Still updating — larger decks can take a minute…";
+        if (seconds < 6) return "Planning the slides…";
+        if (seconds < 25) return "Writing slide content…";
+        if (seconds < 60) return "Writing the teacher's notes…";
+        return "Almost there — larger decks can take up to two minutes…";
+      }
+
+      function showStatus(editing) {
+        hideStatus();
+        statusEl = document.createElement("div");
+        statusEl.className = "ppt-status";
+        statusEl.setAttribute("role", "status");
+        statusEl.innerHTML = '<span class="ppt-spinner" aria-hidden="true"></span><span class="ppt-status-text"></span><span class="ppt-status-time"></span>';
+        pptThread.appendChild(statusEl);
+        pptThread.scrollTop = pptThread.scrollHeight;
+        const started = Date.now();
+        const tick = () => {
+          const secs = Math.floor((Date.now() - started) / 1000);
+          statusEl.querySelector(".ppt-status-text").textContent = statusMessage(secs, editing);
+          statusEl.querySelector(".ppt-status-time").textContent = `${secs}s`;
+        };
+        tick();
+        statusTimer = setInterval(tick, 1000);
+      }
+
+      function hideStatus() {
+        if (statusTimer) clearInterval(statusTimer);
+        statusTimer = null;
+        if (statusEl) statusEl.remove();
+        statusEl = null;
+      }
+
+      function setBusy(busy, editing) {
+        [generateDeckBtn, askFirstBtn, followupBtn, followupInput].forEach((el) => { el.disabled = busy; });
+        generateDeckBtn.textContent = busy ? "Working…" : "Generate PPT & Teaching Script";
+        followupBtn.textContent = busy ? "Working…" : "Send";
+        cancelBtn.hidden = !busy;
+        if (busy) showStatus(editing);
+        else hideStatus();
+      }
+
+      function appendChat(role, text) {
+        if (pptEmpty) pptEmpty.classList.add("hidden");
+        const div = document.createElement("div");
+        div.className = `ppt-chat-msg ${role}`;
+        div.textContent = text;
+        pptThread.appendChild(div);
+        pptThread.scrollTop = pptThread.scrollHeight;
+      }
+
+      // ---------- Preview (shows everything the PPTX will contain) ----------
+
+      function slideHtml(s) {
+        const parts = [];
+        if (s.formula) {
+          parts.push(`<div style="background:rgba(30,58,95,0.07);border:1px solid rgba(30,58,95,0.2);border-radius:8px;padding:7px 11px;margin-bottom:10px;font-size:13px;color:var(--navy);font-weight:600;text-align:center;">${escapeHtml(s.formula)}</div>`);
+        }
+        const cards = Array.isArray(s.cards) ? s.cards.filter((c) => c && (c.heading || c.body)) : [];
+        if (cards.length) {
+          parts.push(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px;">${cards.map((c, idx) => `<div style="background:#fff;border:1px solid var(--border-strong);border-top:3px solid ${idx === 0 ? "var(--gold)" : "var(--navy)"};border-radius:10px;padding:10px;">${c.heading ? `<div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:4px;">${escapeHtml(c.heading)}</div>` : ""}<div style="font-size:12.5px;color:var(--ink-soft);line-height:1.45;">${escapeHtml(c.body)}</div></div>`).join("")}</div>`);
+        }
+        const bullets = Array.isArray(s.bullets) ? s.bullets : [];
+        const table = s.table || {};
+        const hasTable = (table.headers && table.headers.length) || (table.rows && table.rows.length);
+        const left = bullets.length ? `<ul class="slide-bullets">${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : "";
+        let right = "";
+        if (hasTable) {
+          const ths = (table.headers || []).map((h) => `<th style="background:var(--navy);color:#fff;padding:6px 8px;border:1px solid var(--border-strong);text-align:left;">${escapeHtml(h)}</th>`).join("");
+          const trs = (table.rows || []).map((r) => `<tr>${r.map((c) => `<td style="padding:6px 8px;border:1px solid var(--border-strong);">${escapeHtml(c)}</td>`).join("")}</tr>`).join("");
+          right += `<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:10px;background:#fff;">${ths ? `<thead><tr>${ths}</tr></thead>` : ""}<tbody>${trs}</tbody></table>`;
+        }
+        if (s.case_summary) {
+          right += `<div style="background:var(--gold-soft);border:1px solid rgba(184,137,51,0.45);border-radius:8px;padding:8px 11px;margin-bottom:10px;font-size:12.8px;color:var(--ink);"><strong>Case context:</strong> ${escapeHtml(s.case_summary)}</div>`;
+        }
+        if (left && right) {
+          parts.push(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:start;"><div>${left}</div><div>${right}</div></div>`);
+        } else {
+          parts.push(left + right);
+        }
+        if (Array.isArray(s.diagram_steps) && s.diagram_steps.length) {
+          parts.push(`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${s.diagram_steps.map((st, i) => `${i > 0 ? '<span style="color:var(--gold);font-weight:700;">→</span>' : ""}<span style="background:${i === 0 ? "var(--navy)" : "#edf1f7"};color:${i === 0 ? "#fff" : "var(--navy)"};padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;">${escapeHtml(st)}</span>`).join("")}</div>`);
+        }
+
+        const notes = [];
+        if (s.teacher_script) notes.push(`<div>${escapeHtml(s.teacher_script)}</div>`);
+        if (s.real_world_example) notes.push(`<div style="margin-top:6px;"><strong>Real-world example:</strong> ${escapeHtml(s.real_world_example)}</div>`);
+        if (s.board_cue) notes.push(`<div style="margin-top:4px;"><strong>Board cue:</strong> ${escapeHtml(s.board_cue)}</div>`);
+        if (s.ask_class) notes.push(`<div style="margin-top:4px;color:var(--navy);"><strong>Ask the class:</strong> ${escapeHtml(s.ask_class)}</div>`);
+        const notesHtml = notes.length
+          ? `<div class="slide-script-box"><div class="slide-script-label">Speaker notes${s.time_minutes ? ` · about ${escapeHtml(s.time_minutes)} min` : ""}</div>${notes.join("")}</div>`
+          : "";
+
+        return `
+          <div class="slide-preview-head">
+            <span class="slide-preview-title">Slide ${escapeHtml(s.slide_no)}: ${escapeHtml(s.title)}</span>
+          </div>
+          <div class="slide-preview-body">
+            <div class="slide-block-label">On the slide</div>
+            ${parts.join("")}
+            ${notesHtml}
+          </div>`;
+      }
+
+      function renderDeck(deck, edited) {
+        if (pptEmpty) pptEmpty.classList.add("hidden");
+        if (!deckView) {
+          deckView = document.createElement("div");
+          deckView.className = "deck-view";
+        }
+        const refs = Array.isArray(deck.references) ? deck.references : [];
+        deckView.innerHTML = `
+          <div class="ppt-chat-msg assistant" style="white-space:normal;">
+            <strong>${escapeHtml(deck.deck_title)}</strong>${edited ? '<span class="deck-badge">Updated</span>' : ""}
+            <div style="font-size:12.5px;color:var(--ink-soft);">${escapeHtml(deck.deck_subtitle)} · ${(deck.slides || []).length} slides${refs.length ? " + references" : ""}. Long slides continue onto a "(cont.)" slide in the PPTX.</div>
+          </div>
+          ${(deck.slides || []).map((s) => `<div class="slide-preview">${slideHtml(s)}</div>`).join("")}
+          ${refs.length ? `<div class="slide-preview"><div class="slide-preview-head"><span class="slide-preview-title">References</span></div><div class="slide-preview-body"><ul class="slide-bullets">${refs.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul></div></div>` : ""}`;
+        pptThread.appendChild(deckView); // moves the single deck view to the end
+        deckView.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+
+      // ---------- Requests ----------
+
+      async function sendTurn(messages, { editing = false, onQuestion } = {}) {
+        controller = new AbortController();
+        setBusy(true, editing);
+        try {
+          const resp = await fetch("/api/ppt-builder", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages }),
+            signal: controller.signal,
+          });
+          let data;
+          try {
+            data = await resp.json();
+          } catch (_) {
+            data = { error: `Server error (${resp.status}).` };
+          }
+          if (!resp.ok || data.error) {
+            appendChat("error", data.error || "Request failed.");
+            return;
+          }
+          if (data.type === "deck" && data.deck) {
+            const edited = Boolean(currentDeck);
+            currentDeck = data.deck;
+            conversation = [];
+            hideStatus();
+            renderDeck(currentDeck, edited);
+            dlPptxBtn.disabled = false;
+            dlScriptPdfBtn.disabled = false;
+          } else {
+            if (onQuestion) onQuestion(data.reply || "");
+            appendChat("assistant", data.reply || "");
+          }
+        } catch (err) {
+          if (err.name === "AbortError") appendChat("error", "Cancelled. Nothing was changed.");
+          else appendChat("error", `Network error: ${err.message}`);
+        } finally {
+          controller = null;
+          setBusy(false);
+        }
+      }
+
+      function startFresh() {
+        conversation = [];
+        firstRequest = "";
+        currentDeck = null;
+        deckView = null;
+        pptThread.innerHTML = "";
+        dlPptxBtn.disabled = true;
+        dlScriptPdfBtn.disabled = true;
+      }
+
+      // Plain chat turn (planning questions before a deck exists).
+      function sendPlanningTurn(text) {
+        const msgs = [...conversation, { role: "user", content: text }];
+        firstRequest = msgs.filter((m) => m.role === "user").map((m) => m.content).join("\n\n");
+        appendChat("user", text);
+        sendTurn(msgs, {
+          onQuestion: (reply) => { conversation = [...msgs, { role: "assistant", content: reply }]; },
+        });
+      }
+
+      // Edit an existing deck: send the original request, the current deck and the instruction only.
+      function sendEditTurn(text) {
+        appendChat("user", text);
+        sendTurn(
+          [
+            { role: "user", content: firstRequest },
+            { role: "assistant", content: JSON.stringify(currentDeck) },
+            { role: "user", content: text },
+          ],
+          { editing: true },
+        );
+      }
+
+      pptForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const prog = $("progSelect").value;
+        const duration = $("durationInput").value.trim() || "60";
+        const subj = $("subjectInput").value.trim();
+        const topic = $("topicInput").value.trim();
+        const custom = $("promptInput").value.trim();
+        const includes = Array.from(document.querySelectorAll('input[name="inc"]:checked')).map((c) => c.value);
+
+        if (!topic && !custom) {
+          appendChat("error", "Please enter a Topic or Prompt, or click 'Let AI Ask Me What to Include'.");
+          return;
+        }
+
+        const userMsg = [
+          "Create a classroom PPT and Teacher's Script (Mode B).",
+          `Programme: ${prog} | Duration: ${duration} minutes`,
+          subj ? `Subject: ${subj}` : "",
+          topic ? `Topic: ${topic}` : "",
+          includes.length ? `Include: ${includes.join(", ")}` : "",
+          custom ? `Instructions: ${custom}` : "",
+        ].filter(Boolean).join("\n");
+
+        startFresh();
+        sendPlanningTurn(userMsg);
+      });
+
+      askFirstBtn.addEventListener("click", () => {
+        const subj = $("subjectInput").value.trim();
+        const topic = $("topicInput").value.trim();
+        const duration = $("durationInput").value.trim() || "60";
+        const userMsg = `I want to create a class PPT${subj ? ` for ${subj}` : ""}${topic ? ` on ${topic}` : ""}. Duration: ${duration} minutes. Please ask me what I want to include first (Mode A).`;
+        startFresh();
+        sendPlanningTurn(userMsg);
+      });
+
+      followupForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = followupInput.value.trim();
+        if (!text) return;
+        followupInput.value = "";
+        if (currentDeck) sendEditTurn(text);
+        else sendPlanningTurn(text);
+      });
+
+      cancelBtn.addEventListener("click", () => {
+        if (controller) controller.abort();
+      });
+
+      resetDeckBtn.addEventListener("click", () => {
+        if (controller) controller.abort();
+        startFresh();
+        pptThread.appendChild(pptEmpty);
+        pptEmpty.classList.remove("hidden");
+      });
+
+      // ---------- Downloads ----------
+
+      dlPptxBtn.addEventListener("click", async () => {
+        if (!currentDeck) return;
+        const orig = dlPptxBtn.textContent;
+        dlPptxBtn.disabled = true;
+        dlPptxBtn.textContent = "Building PPT…";
+        try {
+          const resp = await fetch("/api/ppt-builder/export-pptx", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ deck: currentDeck }),
+          });
+          if (!resp.ok) {
+            appendChat("error", "Could not build the PPTX. Please try again.");
+            return;
+          }
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${slugify(currentDeck.deck_title, "class-presentation")}.pptx`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+          appendChat("error", `Network error: ${err.message}`);
+        } finally {
+          dlPptxBtn.disabled = false;
+          dlPptxBtn.textContent = orig;
+        }
+      });
+
+      // The script is printed from HTML so the browser's own fonts render
+      // every symbol (Σ, ×, ≤, ᵀ, ⁻¹, ₹). Choose "Save as PDF" in the dialog.
+      function scriptDocumentHtml(deck) {
+        const slides = (deck.slides || []).map((s) => {
+          const rows = [];
+          if (s.teacher_script) rows.push(`<p><span class="k">What to say</span>${escapeHtml(s.teacher_script)}</p>`);
+          if (s.real_world_example) rows.push(`<p><span class="k">Real-world example</span>${escapeHtml(s.real_world_example)}</p>`);
+          if (s.board_cue) rows.push(`<p><span class="k">Board cue</span>${escapeHtml(s.board_cue)}</p>`);
+          if (s.formula) rows.push(`<p><span class="k">Formula on slide</span>${escapeHtml(s.formula)}</p>`);
+          if (s.ask_class) rows.push(`<p class="ask"><span class="k">Ask the class</span>${escapeHtml(s.ask_class)}</p>`);
+          return `<section><h2>Slide ${escapeHtml(s.slide_no)}: ${escapeHtml(s.title)}${s.time_minutes ? `<span class="t">${escapeHtml(s.time_minutes)} min</span>` : ""}</h2>${rows.join("")}</section>`;
+        }).join("");
+        const refs = (deck.references || []).length
+          ? `<section><h2>References</h2><ul>${deck.references.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul></section>`
+          : "";
+        const title = `${slugify(deck.deck_title, "class")}-teaching-script`;
+        return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #18181b; font-size: 11pt; line-height: 1.5; }
+  h1 { font-family: Georgia, "Times New Roman", serif; color: #1e3a5f; font-size: 20pt; margin: 0 0 2pt; }
+  .sub { color: #555; margin: 0 0 14pt; }
+  section { break-inside: avoid; border-top: 1px solid #ddd; padding-top: 8pt; margin-top: 10pt; }
+  h2 { font-family: Georgia, "Times New Roman", serif; color: #1e3a5f; font-size: 13pt; margin: 0 0 4pt; }
+  .t { float: right; font-family: Arial, sans-serif; font-size: 9pt; color: #8c641e; background: #fbf6eb; border-radius: 8pt; padding: 1pt 7pt; }
+  p { margin: 3pt 0; }
+  .k { display: block; font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #8c641e; }
+  .ask { color: #1e3a5f; }
+</style></head><body>
+<h1>Teacher's Classroom Guide &amp; Script</h1>
+<p class="sub">${escapeHtml(deck.deck_title)}${deck.deck_subtitle ? ` · ${escapeHtml(deck.deck_subtitle)}` : ""}</p>
+${slides}${refs}
+</body></html>`;
+      }
+
+      dlScriptPdfBtn.addEventListener("click", () => {
+        if (!currentDeck) return;
+        const frame = document.createElement("iframe");
+        frame.setAttribute("aria-hidden", "true");
+        frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+        document.body.appendChild(frame);
+        const doc = frame.contentWindow.document;
+        doc.open();
+        doc.write(scriptDocumentHtml(currentDeck));
+        doc.close();
+        setTimeout(() => {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+          setTimeout(() => frame.remove(), 60000);
+        }, 250);
+      });
+    })();
+  </script>
+</body>
+</html>

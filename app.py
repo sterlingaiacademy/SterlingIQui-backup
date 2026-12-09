@@ -1,0 +1,464 @@
+"""
+BizMath Mentor — Flask Backend
+A hybrid Math-to-Business chatbot for Business & Management degree students and faculty.
+"""
+
+import os
+from dotenv import load_dotenv
+from flask import Flask, Response, jsonify, render_template, request
+
+from ai_service import generate_ai_response, generate_application_deep_dive, resolve_ai_config
+from answer_evaluator_service import generate_evaluation_response
+from cia_setter_service import generate_cia_response, resolve_cia_ai_config
+from class_pack_service import generate_class_pack
+from feedback_automation_service import generate_feedback_response
+from ppt_builder_service import build_slides_pptx_bytes, generate_ppt_and_script
+from platform_core.agents import AGENTS
+from platform_core.docx_exporter import build_docx_bytes
+from platform_core.orchestrator import orchestrate
+from platform_core.pptx_exporter import build_pptx_bytes
+from platform_core.rag_store import add_document, clear_documents, list_documents
+from knowledge_base import TOPICS, find_best_topic, get_all_topics_grouped, get_topic_by_id
+from student_spotlights import STUDENT_SPOTLIGHTS
+
+load_dotenv()
+
+app = Flask(__name__)
+
+
+LEVEL_NOTES = {
+    "undergrad": "BBA / Undergraduate Focus",
+    "mba": "MBA / Executive Strategy Focus",
+    "intuition": "Quick Managerial Intuition",
+}
+
+TOPIC_ANIMATION_MAP = {
+    "derivatives-marginal-analysis": "tangent_marginal",
+    "optimization-maxima-minima": "optimization_peak",
+    "multivariable-calculus-lagrange": "optimization_peak",
+    "integration-surplus-clv": "area_integral",
+    "elasticity-of-demand": "tangent_marginal",
+    "compound-interest-tvm": "compound_growth",
+    "npv-irr": "cashflow_npv",
+    "annuities-amortization": "compound_growth",
+    "percentages-ratios-financial-analysis": "cashflow_npv",
+    "logarithms-exponential-growth": "compound_growth",
+    "descriptive-statistics": "bell_curve",
+    "probability-expected-value": "bayes_update",
+    "bayes-theorem": "bayes_update",
+    "normal-distribution-zscores": "bell_curve",
+    "poisson-exponential-distributions": "queue_simulation",
+    "hypothesis-testing-pvalues": "ab_testing",
+    "linear-multiple-regression": "regression_fit",
+    "correlation-covariance-portfolio": "regression_fit",
+    "time-series-forecasting": "time_series",
+    "matrices-linear-equations": "matrix_transform",
+    "linear-programming": "linear_programming",
+    "graph-theory-networks-cpm": "network_flow",
+    "queuing-theory": "queue_simulation",
+    "markov-chains": "network_flow",
+    "breakeven-linear-functions": "breakeven_cvp",
+    "decision-trees": "decision_tree",
+    "game-theory-nash": "game_theory",
+    "combinatorics-permutations": "decision_tree",
+}
+
+
+def _student_friendly_prompt(prompt: str) -> str:
+    return prompt or ""
+
+
+def _format_library_response(topic: dict, level: str, related: list) -> dict:
+    spotlight = STUDENT_SPOTLIGHTS.get(topic["id"], {})
+    return {
+        "found": True,
+        "source": "library",
+        "level_label": LEVEL_NOTES.get(level, LEVEL_NOTES["undergrad"]),
+        "topic": {
+            "id": topic["id"],
+            "title": topic["title"],
+            "category": topic["category"],
+            "summary": topic["summary"],
+            "theory": spotlight.get("theory", ""),
+            "company_example": spotlight.get("company_example", ""),
+            "domains": topic["domains"],
+            "applications": topic["applications"],
+            "mini_case": topic["mini_case"],
+            "careers": topic["careers"],
+            "discussion_prompt": _student_friendly_prompt(topic["discussion_prompt"]),
+            "animation_type": TOPIC_ANIMATION_MAP.get(topic["id"], "tangent_marginal"),
+        },
+        "related_topics": related,
+    }
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/cia-setter")
+def cia_setter_page():
+    return render_template("cia_setter.html")
+
+
+@app.route("/answer-evaluator")
+def answer_evaluator_page():
+    return render_template("answer_evaluator.html")
+
+
+@app.route("/feedback-automation")
+def feedback_automation_page():
+    return render_template("feedback_automation.html")
+
+
+@app.route("/ppt-builder")
+def ppt_builder_page():
+    return render_template("ppt_builder.html")
+
+
+@app.route("/class-pack")
+def class_pack_page():
+    return render_template("class_pack.html")
+
+
+@app.route("/simulator")
+def simulator_page():
+    return render_template("simulator.html")
+
+
+@app.route("/api/class-pack", methods=["POST"])
+def class_pack_api():
+    data = request.get_json(silent=True) or {}
+    try:
+        res = generate_class_pack(
+            programme=(data.get("programme") or "MBA").strip(),
+            subject=(data.get("subject") or "").strip(),
+            topic=(data.get("topic") or "").strip(),
+            duration=str(data.get("duration") or "60").strip(),
+            cos=(data.get("cos") or "").strip(),
+            indian_context=bool(data.get("indian_context", True)),
+        )
+        return jsonify(res)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"AI service error: {exc}"}), 502
+
+
+@app.route("/api/ppt-builder", methods=["POST"])
+def ppt_builder_api():
+    data = request.get_json(silent=True) or {}
+    messages = data.get("messages") or []
+    try:
+        return jsonify(generate_ppt_and_script(messages=messages))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"AI service error: {exc}"}), 502
+
+
+@app.route("/api/ppt-builder/export-pptx", methods=["POST"])
+def ppt_builder_export_pptx():
+    data = request.get_json(silent=True) or {}
+    deck = data.get("deck") or {}
+    if not isinstance(deck, dict) or not deck.get("slides"):
+        return jsonify({"error": "No slides to export."}), 400
+    pptx_bytes = build_slides_pptx_bytes(deck)
+    return Response(
+        pptx_bytes,
+        mimetype="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers={"Content-Disposition": 'attachment; filename="class-presentation.pptx"'},
+    )
+
+
+@app.route("/platform")
+def platform_page():
+    return render_template("platform.html", agents=list(AGENTS.values()))
+
+
+@app.route("/api/platform/kb", methods=["GET", "POST"])
+def platform_kb():
+    if request.method == "GET":
+        return jsonify({"documents": list_documents()})
+
+    uploaded = request.files.get("file")
+    doc_type = (request.form.get("doc_type") or "reference").strip()
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "No file uploaded."}), 400
+
+    filename = uploaded.filename
+    is_pdf = filename.lower().endswith(".pdf")
+    try:
+        add_document(filename, doc_type, uploaded.read(), is_pdf=is_pdf)
+        return jsonify({"documents": list_documents()})
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/platform/kb/clear", methods=["POST"])
+def platform_kb_clear():
+    clear_documents()
+    return jsonify({"documents": []})
+
+
+@app.route("/api/platform/run", methods=["POST"])
+def platform_run():
+    data = request.get_json(silent=True) or {}
+    messages = data.get("messages") or []
+    context = data.get("context") or {}
+    requested_agent = (data.get("agent") or "auto").strip()
+    math_expression = (data.get("math_expression") or "").strip()
+
+    try:
+        result = orchestrate(
+            messages=messages,
+            context=context,
+            requested_agent=requested_agent,
+            math_expression=math_expression,
+        )
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"Orchestrator error: {exc}"}), 502
+
+
+@app.route("/api/platform/export-pptx", methods=["POST"])
+def platform_export_pptx():
+    data = request.get_json(silent=True) or {}
+    content = (data.get("content") or "").strip()
+    title = (data.get("title") or "Faculty Teaching Deck").strip()
+    subtitle = (data.get("subtitle") or "STERLING IQ · Management Education").strip()
+
+    if not content:
+        return jsonify({"error": "No content to export."}), 400
+
+    pptx_bytes = build_pptx_bytes(content=content, title=title, subtitle=subtitle)
+    return Response(
+        pptx_bytes,
+        mimetype="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers={"Content-Disposition": 'attachment; filename="sterling-class-deck.pptx"'},
+    )
+
+
+@app.route("/api/export-docx", methods=["POST"])
+def export_docx():
+    data = request.get_json(silent=True) or {}
+    content = (data.get("content") or "").strip()
+    title = (data.get("title") or "Sterling AI Faculty Output").strip()
+    subtitle = (data.get("subtitle") or "STERLING IQ · Management Education").strip()
+
+    if not content:
+        return jsonify({"error": "No content to export."}), 400
+
+    docx_bytes = build_docx_bytes(content=content, title=title, subtitle=subtitle)
+    return Response(
+        docx_bytes,
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": 'attachment; filename="sterling-faculty-output.docx"'},
+    )
+
+
+@app.route("/api/feedback-automation", methods=["POST"])
+def feedback_automation_api():
+    data = request.get_json(silent=True) or {}
+    messages = data.get("messages") or []
+    images = data.get("images") or []
+
+    try:
+        result = generate_feedback_response(messages=messages, images=images)
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"AI service error: {exc}"}), 502
+
+
+@app.route("/api/answer-evaluator", methods=["POST"])
+def answer_evaluator_api():
+    data = request.get_json(silent=True) or {}
+    messages = data.get("messages") or []
+    images = data.get("images") or []
+
+    try:
+        result = generate_evaluation_response(messages=messages, images=images)
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"AI service error: {exc}"}), 502
+
+
+@app.route("/api/cia-setter/status", methods=["GET"])
+def cia_setter_status():
+    cfg = resolve_cia_ai_config()
+    return jsonify({
+        "configured": bool(cfg["api_key"]),
+        "provider": cfg["provider"],
+    })
+
+
+@app.route("/api/cia-setter", methods=["POST"])
+def cia_setter_api():
+    data = request.get_json(silent=True) or {}
+    messages = data.get("messages") or []
+    provider = (data.get("provider") or "").strip().lower() or None
+    api_key = (data.get("api_key") or "").strip() or None
+
+    try:
+        result = generate_cia_response(messages=messages, provider=provider, api_key=api_key)
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"AI service error: {exc}"}), 502
+
+
+@app.route("/api/topics", methods=["GET"])
+def list_topics():
+    env_ai = resolve_ai_config()
+    return jsonify({
+        "total": len(TOPICS),
+        "categories": get_all_topics_grouped(),
+        "server_ai_configured": bool(env_ai["api_key"]),
+        "server_ai_provider": env_ai["provider"],
+    })
+
+
+@app.route("/api/chat", methods=["POST"])
+def chat():
+    data = request.get_json(silent=True) or {}
+    message = (data.get("message") or "").strip()
+    topic_id = (data.get("topic_id") or "").strip()
+    level = (data.get("level") or "undergrad").strip().lower()
+    mode = (data.get("mode") or "hybrid").strip().lower()  # hybrid | offline | ai
+    provider = (data.get("provider") or "").strip().lower() or None
+    api_key = (data.get("api_key") or "").strip() or None
+
+    if not message and not topic_id:
+        return jsonify({"error": "Please enter a math topic or question."}), 400
+
+    # 1. Direct topic click from sidebar or chips
+    if topic_id and mode != "ai":
+        exact = get_topic_by_id(topic_id)
+        if exact:
+            _, _, suggestions = find_best_topic(exact["title"])
+            return jsonify(_format_library_response(exact, level, suggestions))
+
+    # 2. Pure AI mode
+    if mode == "ai":
+        ai_cfg = resolve_ai_config(provider, api_key)
+        if not ai_cfg["api_key"]:
+            return jsonify({
+                "found": False,
+                "source": "system",
+                "message": (
+                    "AI-Only mode requires a Gemini or OpenAI API key. "
+                    "Click 'AI Settings' in the sidebar to add your key, or switch to Hybrid / Offline mode."
+                ),
+                "suggestions": [
+                    {"id": t["id"], "title": t["title"], "category": t["category"]}
+                    for t in TOPICS[:4]
+                ],
+            })
+        try:
+            ai_topic = generate_ai_response(message, level=level, provider=provider, api_key=api_key)
+            return jsonify({
+                "found": True,
+                "source": ai_topic.pop("source", "ai"),
+                "level_label": LEVEL_NOTES.get(level, LEVEL_NOTES["undergrad"]),
+                "topic": ai_topic,
+                "related_topics": [],
+            })
+        except Exception as exc:
+            return jsonify({
+                "found": False,
+                "source": "error",
+                "message": f"Could not reach the AI service: {exc}",
+                "suggestions": [],
+            }), 502
+
+    # 3. Offline or Hybrid mode: check curated Business Math library first
+    matched_topic, confidence, suggestions = find_best_topic(message)
+
+    if matched_topic:
+        return jsonify(_format_library_response(matched_topic, level, suggestions))
+
+    # 4. Hybrid fallback to AI when topic isn't in the offline library
+    if mode == "hybrid":
+        ai_cfg = resolve_ai_config(provider, api_key)
+        if ai_cfg["api_key"]:
+            try:
+                ai_topic = generate_ai_response(message, level=level, provider=provider, api_key=api_key)
+                return jsonify({
+                    "found": True,
+                    "source": ai_topic.pop("source", "ai"),
+                    "level_label": LEVEL_NOTES.get(level, LEVEL_NOTES["undergrad"]),
+                    "topic": ai_topic,
+                    "related_topics": suggestions[:3],
+                })
+            except Exception as exc:
+                return jsonify({
+                    "found": False,
+                    "source": "error",
+                    "message": (
+                        f"'{message}' wasn't in the offline library, and the AI fallback failed ({exc}). "
+                        "Try one of these closely related syllabus topics instead:"
+                    ),
+                    "suggestions": suggestions,
+                })
+
+    # 5. Friendly no-match response with clickable closest topics
+    return jsonify({
+        "found": False,
+        "source": "offline_miss",
+        "message": (
+            f"I couldn't find an exact match for \"{message}\" in the offline Business Math library. "
+            "You can explore one of the closest syllabus topics below, or add a free Gemini / OpenAI "
+            "API key in AI Settings to answer any custom math topic."
+        ),
+        "suggestions": suggestions,
+    })
+
+
+_APP_DETAIL_CACHE = {}
+
+
+@app.route("/api/application-detail", methods=["POST"])
+def application_detail():
+    data = request.get_json(silent=True) or {}
+    topic_title = (data.get("topic_title") or "").strip()
+    area = (data.get("area") or "").strip()
+    detail = (data.get("detail") or "").strip()
+    level = (data.get("level") or "undergrad").strip().lower()
+    provider = (data.get("provider") or "").strip().lower() or None
+    api_key = (data.get("api_key") or "").strip() or None
+
+    if not topic_title or not area:
+        return jsonify({"error": "Missing topic_title or area."}), 400
+
+    cache_key = (topic_title.lower(), area.lower(), level)
+    if not api_key and cache_key in _APP_DETAIL_CACHE:
+        return jsonify({"found": True, "deep_dive": _APP_DETAIL_CACHE[cache_key]})
+
+    try:
+        deep_dive = generate_application_deep_dive(
+            topic_title=topic_title,
+            area=area,
+            detail=detail,
+            level=level,
+            provider=provider,
+            api_key=api_key,
+        )
+        if not api_key:
+            _APP_DETAIL_CACHE[cache_key] = deep_dive
+        return jsonify({"found": True, "deep_dive": deep_dive})
+    except Exception as exc:
+        return jsonify({"found": False, "error": str(exc)}), 502
+
+
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", "5000"))
+    debug = os.getenv("FLASK_DEBUG", "true").lower() == "true"
+    app.run(host="127.0.0.1", port=port, debug=debug)

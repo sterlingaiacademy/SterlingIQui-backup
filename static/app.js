@@ -711,7 +711,7 @@
 
   topicFilter.addEventListener("input", (e) => renderTopicList(e.target.value));
 
-  brandHomeBtn.addEventListener("click", resetConversation);
+  if (brandHomeBtn) brandHomeBtn.addEventListener("click", resetConversation);
   clearChatBtn.addEventListener("click", resetConversation);
 
   openSettingsBtn.addEventListener("click", () => {

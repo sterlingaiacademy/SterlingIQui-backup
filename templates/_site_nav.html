@@ -1,0 +1,60 @@
+{#
+  Shared top menu for every page.
+  Usage:
+    {% from "_site_nav.html" import site_nav %}
+    {% call site_nav("cia") %} ...this page's own buttons... {% endcall %}
+  Pages with no buttons of their own: {{ site_nav("home") }}
+#}
+{% set NAV_GROUPS = [
+  {"id": "prepare", "label": "Prepare", "items": [
+    {"id": "ppt", "href": "/ppt-builder", "title": "Slides & Teaching Script", "desc": "PowerPoint with speaker notes"},
+    {"id": "classpack", "href": "/class-pack", "title": "Class Pack", "desc": "Lesson plan, slides, script and quiz"},
+    {"id": "platform", "href": "/platform", "title": "AI Teaching Assistant", "desc": "Cases, activities, assignments, course plans"},
+  ]},
+  {"id": "assess", "label": "Assess", "items": [
+    {"id": "cia", "href": "/cia-setter", "title": "Question Paper", "desc": "CIA paper with answer key"},
+    {"id": "evaluator", "href": "/answer-evaluator", "title": "Mark Answer Sheets", "desc": "Marks per question against your key"},
+    {"id": "feedback", "href": "/feedback-automation", "title": "Feedback Drafts", "desc": "Rubric comments for you to approve"},
+  ]},
+  {"id": "inclass", "label": "In class", "items": [
+    {"id": "simulator", "href": "/simulator", "title": "Business Simulator", "desc": "Teams compete live on the projector"},
+    {"id": "explorer", "href": "/math-explorer", "title": "Math Explorer", "desc": "Where any math topic is used in business"},
+  ]},
+] %}
+
+{% macro site_nav(active) -%}
+<header class="site-nav">
+  <a class="site-brand" href="/" aria-label="STERLING IQ home">
+    <span class="brand-crest-wrap">
+      <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="" class="brand-crest" />
+    </span>
+    <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
+  </a>
+
+  <nav class="site-menu" aria-label="Main menu">
+    <a class="site-menu-link{% if active == 'home' %} is-active{% endif %}" href="/"{% if active == 'home' %} aria-current="page"{% endif %}>Home</a>
+    {% for group in NAV_GROUPS %}
+      {% set current = group['items'] | selectattr('id', 'equalto', active) | list %}
+      <div class="site-group" data-site-group>
+        <button class="site-menu-link site-group-btn{% if current %} is-active{% endif %}" type="button"
+                aria-expanded="false" aria-controls="site-menu-{{ group['id'] }}">
+          {{ group['label'] }}{% if current %}<span class="site-current"> · {{ current[0]['title'] }}</span>{% endif %}
+          <svg class="site-caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="site-dropdown" id="site-menu-{{ group['id'] }}" hidden>
+          {% for item in group['items'] %}
+            <a class="site-dropdown-item{% if item['id'] == active %} is-active{% endif %}" href="{{ item['href'] }}"{% if item['id'] == active %} aria-current="page"{% endif %}>
+              <span class="site-dropdown-title">{{ item['title'] }}</span>
+              <span class="site-dropdown-desc">{{ item['desc'] }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </nav>
+
+  <div class="site-page-actions">{% if caller %}{{ caller() }}{% endif %}</div>
+</header>
+<link rel="stylesheet" href="{{ url_for('static', filename='site_nav.css') }}" />
+<script src="{{ url_for('static', filename='site_nav.js') }}" defer></script>
+{%- endmacro %}

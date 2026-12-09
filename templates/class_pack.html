@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_site_nav.html" import site_nav %}
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -40,18 +41,7 @@
 </head>
 <body>
   <div class="cp-shell">
-    <header class="cp-topbar">
-      <a class="cp-brand" href="/">
-        <span class="brand-crest-wrap"><img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ" class="brand-crest" /></span>
-        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
-      </a>
-      <nav class="topbar-actions">
-        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
-        <a class="nav-btn" href="/platform" style="text-decoration:none;">Faculty Platform</a>
-        <span class="nav-btn active">Class Pack</span>
-        <a class="nav-btn" href="/simulator" style="text-decoration:none;">Simulator</a>
-      </nav>
-    </header>
+    {{ site_nav("classpack") }}
 
     <p class="cp-kicker">4-in-1 Teaching Bundle · Ready for Tomorrow's Class</p>
     <h1 class="cp-title">One-Click Full Class Pack</h1>

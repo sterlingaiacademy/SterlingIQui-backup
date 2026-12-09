@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_site_nav.html" import site_nav %}
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -419,24 +420,10 @@
 </head>
 <body>
   <div class="plat-shell">
-    <header class="plat-topbar">
-      <a class="plat-brand" href="/">
-        <span class="brand-crest-wrap">
-          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ Logo" class="brand-crest" />
-        </span>
-        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
-      </a>
-
-      <nav class="topbar-actions" aria-label="App navigation">
-        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
-        <span class="nav-btn active">Faculty Platform</span>
-        <a class="nav-btn" href="/cia-setter" style="text-decoration:none;">CIA Setter</a>
-        <a class="nav-btn" href="/answer-evaluator" style="text-decoration:none;">Answer Evaluator</a>
-        <a class="nav-btn" href="/feedback-automation" style="text-decoration:none;">Feedback Drafter</a>
+    {% call site_nav("platform") %}
         <button class="nav-btn" id="openSavedBtn" type="button">Saved Prep <span class="nav-count" id="savedCount">0</span></button>
         <button class="nav-btn subtle" id="resetPlatBtn" type="button">New Session</button>
-      </nav>
-    </header>
+    {% endcall %}
 
     <section class="plat-header">
       <p class="plat-kicker">Sterling AI Faculty Assistant · Orchestrated Multi-Agent Platform</p>

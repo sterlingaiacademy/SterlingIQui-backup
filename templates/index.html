@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_site_nav.html" import site_nav %}
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -16,36 +17,21 @@
 
   <div class="page-shell">
     <!-- Minimal Top Navigation -->
-    <header class="topbar">
-      <button class="brand-btn" id="brandHomeBtn" type="button" title="Return to home">
-        <span class="brand-crest-wrap">
-          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ Logo" class="brand-crest" />
-        </span>
-        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
-      </button>
-
-      <nav class="topbar-actions" aria-label="Primary actions">
-        <a class="nav-btn" href="/platform" style="text-decoration:none;">Faculty Platform</a>
-        <a class="nav-btn" href="/cia-setter" style="text-decoration:none;">CIA Setter</a>
-        <a class="nav-btn" href="/answer-evaluator" style="text-decoration:none;">Answer Evaluator</a>
-        <a class="nav-btn" href="/feedback-automation" style="text-decoration:none;">Feedback Drafter</a>
-        <a class="nav-btn" href="/class-pack" style="text-decoration:none;">Class Pack</a>
-        <a class="nav-btn" href="/simulator" style="text-decoration:none;">Simulator</a>
+    {% call site_nav("explorer") %}
         <button class="nav-btn" id="voiceToggleBtn" type="button" title="Automatically read explanations aloud">
           <span class="voice-dot" id="voiceStatusDot"></span>
           <span id="voiceToggleLabel">Voice</span>
-        </button>
+          </button>
         <button class="nav-btn" id="openDrawerBtn" type="button">
           <span>Topics</span>
           <span class="nav-count" id="topicCount">28</span>
-        </button>
+          </button>
         <button class="nav-btn" id="openSettingsBtn" type="button">
           <span class="status-dot" id="aiStatusDot"></span>
           <span>Preferences</span>
-        </button>
+          </button>
         <button class="nav-btn subtle hidden" id="clearChatBtn" type="button">New</button>
-      </nav>
-    </header>
+    {% endcall %}
 
     <!-- Main Centered Reading Canvas -->
     <main class="stage" id="chatStream" aria-live="polite">

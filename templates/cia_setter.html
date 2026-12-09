@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_site_nav.html" import site_nav %}
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -296,20 +297,9 @@
 </head>
 <body>
   <div class="cia-shell">
-    <header class="cia-topbar">
-      <a class="cia-brand" href="/">
-        <span class="brand-crest-wrap">
-          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ Logo" class="brand-crest" />
-        </span>
-        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
-      </a>
-
-      <nav class="topbar-actions" aria-label="App navigation">
-        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
-        <span class="nav-btn active">CIA Setter</span>
+    {% call site_nav("cia") %}
         <button class="nav-btn subtle" id="resetPaperBtn" type="button">New Paper</button>
-      </nav>
-    </header>
+    {% endcall %}
 
     <section class="cia-header">
       <p class="cia-kicker">Faculty Tool · Continuous Internal Assessment</p>

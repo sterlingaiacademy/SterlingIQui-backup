@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_site_nav.html" import site_nav %}
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -43,18 +44,7 @@
 </head>
 <body>
   <div class="sim-shell">
-    <header class="sim-topbar">
-      <a class="sim-brand" href="/">
-        <span class="brand-crest-wrap"><img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ" class="brand-crest" /></span>
-        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
-      </a>
-      <nav class="topbar-actions">
-        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
-        <a class="nav-btn" href="/platform" style="text-decoration:none;">Faculty Platform</a>
-        <a class="nav-btn" href="/class-pack" style="text-decoration:none;">Class Pack</a>
-        <span class="nav-btn active">Simulator</span>
-      </nav>
-    </header>
+    {{ site_nav("simulator") }}
 
     <p class="sim-kicker">Interactive Classroom Activity · Projector Ready</p>
     <h1 class="sim-title">Live Classroom Business Simulator</h1>

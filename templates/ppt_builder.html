@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_site_nav.html" import site_nav %}
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -312,22 +313,9 @@
 </head>
 <body>
   <div class="ppt-shell">
-    <header class="ppt-topbar">
-      <a class="ppt-brand" href="/">
-        <span class="brand-crest-wrap">
-          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ Logo" class="brand-crest" />
-        </span>
-        <span class="brand-name">STERLING <span class="brand-iq">IQ</span></span>
-      </a>
-
-      <nav class="topbar-actions" aria-label="App navigation">
-        <a class="nav-btn" href="/" style="text-decoration:none;" aria-label="Back" title="Back">←</a>
-        <a class="nav-btn" href="/platform" style="text-decoration:none;">Faculty Platform</a>
-        <a class="nav-btn" href="/cia-setter" style="text-decoration:none;">CIA Setter</a>
-        <span class="nav-btn active">PPT &amp; Script</span>
+    {% call site_nav("ppt") %}
         <button class="nav-btn subtle" id="resetDeckBtn" type="button">New Deck</button>
-      </nav>
-    </header>
+    {% endcall %}
 
     <section class="ppt-header">
       <p class="ppt-kicker">Faculty Tool · Classroom Presentation &amp; Teaching Guide</p>

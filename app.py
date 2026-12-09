@@ -94,6 +94,11 @@ def _format_library_response(topic: dict, level: str, related: list) -> dict:
 
 @app.route("/")
 def index():
+    return render_template("dashboard.html")
+
+
+@app.route("/math-explorer")
+def math_explorer_page():
     return render_template("index.html")
 
 

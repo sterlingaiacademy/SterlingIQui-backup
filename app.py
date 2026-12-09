@@ -4,6 +4,7 @@ A hybrid Math-to-Business chatbot for Business & Management degree students and 
 """
 
 import os
+import re
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, render_template, request
 
@@ -18,6 +19,7 @@ from platform_core.docx_exporter import build_docx_bytes
 from platform_core.orchestrator import orchestrate
 from platform_core.pptx_exporter import build_pptx_bytes
 from platform_core.rag_store import add_document, clear_documents, list_documents
+from marks_register import build_register_xlsx
 from knowledge_base import TOPICS, find_best_topic, get_all_topics_grouped, get_topic_by_id
 from student_spotlights import STUDENT_SPOTLIGHTS
 
@@ -298,6 +300,22 @@ def answer_evaluator_api():
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
         return jsonify({"error": f"AI service error: {exc}"}), 502
+
+
+@app.route("/api/answer-evaluator/export-xlsx", methods=["POST"])
+def answer_evaluator_export_xlsx():
+    data = request.get_json(silent=True) or {}
+    students = [s for s in (data.get("students") or []) if isinstance(s, dict)]
+    if not students:
+        return jsonify({"error": "No students to export yet."}), 400
+    meta = {k: data.get(k) for k in ("subject", "max_marks", "mode")}
+    xlsx = build_register_xlsx(meta, students[:500])
+    subject = re.sub(r"[^A-Za-z0-9]+", "-", (meta.get("subject") or "class")).strip("-").lower() or "class"
+    return Response(
+        xlsx,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{subject}-marks-register.xlsx"'},
+    )
 
 
 @app.route("/api/cia-setter/status", methods=["GET"])

@@ -15,6 +15,7 @@
     platform: { label: "AI Teaching Assistant", url: "/platform" },
     cia: { label: "Question Paper", url: "/cia-setter" },
     evaluator: { label: "Answer Sheet Marking", url: "/answer-evaluator" },
+    batch: { label: "Class Marking", url: "/answer-evaluator" },
     feedback: { label: "Feedback Draft", url: "/feedback-automation" },
   };
 
@@ -100,7 +101,7 @@
     };
     await run("readwrite", (s) => s.put(item));
     prune().catch(() => {});
-    showToast(existing ? "Updated in My Work" : "Saved to My Work");
+    if (!entry.quiet) showToast(existing ? "Updated in My Work" : "Saved to My Work");
     return id;
   }
 

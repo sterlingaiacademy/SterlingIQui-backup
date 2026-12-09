@@ -462,6 +462,7 @@
             <button class="eval-mini-btn" id="copyFeedbackBtn" type="button" disabled>Copy Student Feedback</button>
             <button class="eval-mini-btn" id="copyFullBtn" type="button" disabled>Copy Full Report</button>
             <button class="eval-mini-btn" id="downloadPdfBtn" type="button" disabled>Download PDF</button>
+            <button class="eval-mini-btn" id="downloadWordBtn" type="button" disabled title="Editable Word file of this report">Download Word</button>
           </div>
         </div>
 
@@ -527,6 +528,7 @@
       const copyFeedbackBtn = document.getElementById("copyFeedbackBtn");
       const copyFullBtn = document.getElementById("copyFullBtn");
       const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+      const downloadWordBtn = document.getElementById("downloadWordBtn");
       const sheetImagesInput = document.getElementById("sheetImagesInput");
       const imageThumbs = document.getElementById("imageThumbs");
 
@@ -570,6 +572,7 @@
         copyFeedbackBtn.disabled = !hasReply;
         copyFullBtn.disabled = !hasReply;
         downloadPdfBtn.disabled = !hasReply;
+        downloadWordBtn.disabled = !hasReply;
       }
 
       function escapeHtml(str) {
@@ -1241,6 +1244,18 @@
 
       copyFullBtn.addEventListener("click", () => {
         if (lastAssistantReply) copyText(copyFullBtn, lastAssistantReply);
+      });
+
+      downloadWordBtn.addEventListener("click", () => {
+        const row = viewingRow();
+        const student = ((row && row.name) || document.getElementById("studentInput").value || "").trim();
+        const subject = document.getElementById("subjectInput").value.trim();
+        SterlingWord.download(downloadWordBtn, {
+          content: lastAssistantReply,
+          title: "Answer Sheet Marking Report",
+          subtitle: [subject, student ? `Student: ${student}` : ""].filter(Boolean).join(" · "),
+          filename: `${student || "student"}-marking-report`,
+        });
       });
 
       downloadPdfBtn.addEventListener("click", () => {

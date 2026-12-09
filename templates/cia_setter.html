@@ -373,6 +373,8 @@
             <button class="cia-mini-btn" id="copyStudentBtn" type="button" disabled>Copy Student Paper</button>
             <button class="cia-mini-btn" id="copyFullBtn" type="button" disabled>Copy Full Output</button>
             <button class="cia-mini-btn" id="downloadPdfBtn" type="button" disabled>Download PDF</button>
+            <button class="cia-mini-btn" id="wordStudentBtn" type="button" disabled title="Editable Word file: question paper only">Word: Student Paper</button>
+            <button class="cia-mini-btn" id="wordKeyBtn" type="button" disabled title="Editable Word file: question paper plus FACULTY ONLY answer key on a new page">Word: With Answer Key</button>
           </div>
         </div>
 
@@ -413,6 +415,8 @@
       const copyStudentBtn = document.getElementById("copyStudentBtn");
       const copyFullBtn = document.getElementById("copyFullBtn");
       const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+      const wordStudentBtn = document.getElementById("wordStudentBtn");
+      const wordKeyBtn = document.getElementById("wordKeyBtn");
 
       let conversation = [];
       let lastAssistantReply = "";
@@ -441,6 +445,8 @@
         copyStudentBtn.disabled = !hasReply;
         copyFullBtn.disabled = !hasReply;
         downloadPdfBtn.disabled = !hasReply;
+        wordStudentBtn.disabled = !hasReply;
+        wordKeyBtn.disabled = !hasReply;
       }
 
       function appendMessage(role, text) {
@@ -576,8 +582,8 @@
         return val || "-";
       }
 
-      function parseQuestionsForTable(studentText) {
-        const lines = cleanForPdf(studentText).split("\n");
+      function parseQuestionsForTable(studentText, clean = cleanForPdf) {
+        const lines = clean(studentText).split("\n");
         const rows = [];
         let currentQNo = "";
         let currentLines = [];
@@ -831,6 +837,77 @@
           win.print();
         }
       });
+
+      // ---------- Word (.docx) download ----------
+      function cleanForWord(str) {
+        return (str || "").replace(/```[a-z]*\n?/gi, "").replace(/```/g, "").trim();
+      }
+
+      function parseCoRows(raw) {
+        return cleanForWord(raw)
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((l) => {
+            const m = l.match(/^(CO\d+)\s*[:.\-]?\s*(.*)$/i);
+            return m ? [m[1].toUpperCase(), m[2]] : ["CO", l];
+          });
+      }
+
+      async function downloadWord(btn, includeKey) {
+        if (!lastAssistantReply) return;
+        const parts = cleanForWord(lastAssistantReply).split(/(?=---\s*FACULTY ONLY)/i);
+        const studentPart = parts[0] || "";
+        const facultyPart = parts.length > 1
+          ? parts.slice(1).join("\n").replace(/---\s*FACULTY ONLY[^\n]*\n?/i, "").trim()
+          : "";
+        const orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Preparing…";
+        try {
+          const resp = await fetch("/api/cia-setter/export-docx", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              header: {
+                dept: val("deptInput"),
+                course: val("courseInput"),
+                unit: val("unitInput"),
+                marks: val("marksInput"),
+                duration: val("durationInput"),
+              },
+              cos: parseCoRows(document.getElementById("cosInput").value),
+              questions: parseQuestionsForTable(studentPart, cleanForWord),
+              student_text: studentPart,
+              faculty_text: facultyPart,
+              include_key: includeKey,
+            }),
+          });
+          if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            alert(err.error || "Could not create the Word file.");
+            return;
+          }
+          const blob = await resp.blob();
+          const match = /filename="([^"]+)"/.exec(resp.headers.get("Content-Disposition") || "");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = match ? match[1] : "cia-question-paper.docx";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          if (includeKey && !facultyPart) alert("Downloaded. Note: this paper had no FACULTY ONLY answer key section.");
+        } catch (e) {
+          alert("Could not create the Word file: " + e.message);
+        } finally {
+          btn.textContent = orig;
+          btn.disabled = !lastAssistantReply;
+        }
+      }
+
+      wordStudentBtn.addEventListener("click", () => downloadWord(wordStudentBtn, false));
+      wordKeyBtn.addEventListener("click", () => downloadWord(wordKeyBtn, true));
 
       // ---------- My Work (saved history) ----------
       const HISTORY_FIELDS = ["deptInput","courseInput","unitInput","cosInput","marksInput","durationInput","formatInput","notesInput","studentOnlyCheck"];

@@ -16,6 +16,7 @@ from feedback_automation_service import generate_feedback_response
 from ppt_builder_service import build_slides_pptx_bytes, generate_ppt_and_script
 from platform_core.agents import AGENTS
 from platform_core.docx_exporter import build_docx_bytes
+from platform_core.exam_docx import build_exam_paper_docx
 from platform_core.orchestrator import orchestrate
 from platform_core.pptx_exporter import build_pptx_bytes
 from platform_core.rag_store import add_document, clear_documents, list_documents
@@ -265,11 +266,51 @@ def export_docx():
         return jsonify({"error": "No content to export."}), 400
 
     docx_bytes = build_docx_bytes(content=content, title=title, subtitle=subtitle)
+    return _docx_response(docx_bytes, data.get("filename") or "sterling-faculty-output")
+
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def _docx_response(docx_bytes: bytes, name: str) -> Response:
+    slug = re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-")[:80] or "document"
     return Response(
         docx_bytes,
-        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": 'attachment; filename="sterling-faculty-output.docx"'},
+        mimetype=DOCX_MIME,
+        headers={"Content-Disposition": f'attachment; filename="{slug}.docx"'},
     )
+
+
+@app.route("/api/cia-setter/export-docx", methods=["POST"])
+def cia_export_docx():
+    data = request.get_json(silent=True) or {}
+    header = data.get("header") if isinstance(data.get("header"), dict) else {}
+    header = {k: str(header.get(k) or "")[:300] for k in ("dept", "course", "unit", "marks", "duration")}
+
+    def rows(key, width, limit):
+        out = []
+        for r in (data.get(key) or [])[:limit]:
+            if isinstance(r, list):
+                out.append([str(c or "")[:5000] for c in r[:width]])
+        return out
+
+    cos = rows("cos", 2, 30)
+    questions = rows("questions", 5, 200)
+    student_text = str(data.get("student_text") or "")[:100000]
+    faculty_text = str(data.get("faculty_text") or "")[:100000]
+    if not questions and not student_text.strip():
+        return jsonify({"error": "No question paper to export."}), 400
+
+    docx_bytes = build_exam_paper_docx(
+        header=header,
+        cos=cos,
+        questions=questions,
+        student_text=student_text,
+        faculty_text=faculty_text,
+        include_key=bool(data.get("include_key")),
+    )
+    suffix = "cia-with-answer-key" if data.get("include_key") else "cia-question-paper"
+    return _docx_response(docx_bytes, f"{header['course'] or 'course'}-{suffix}")
 
 
 @app.route("/api/feedback-automation", methods=["POST"])

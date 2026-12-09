@@ -82,10 +82,11 @@
           <input type="checkbox" id="cpIndian" checked style="accent-color:var(--navy);" />
           <span>Prioritize Indian business examples (₹)</span>
         </label>
-        <button class="cp-primary-btn" id="cpSubmitBtn" type="submit">Generate 4-in-1 Class Pack</button>
+        <button class="cp-primary-btn" id="cpSubmitBtn" type="submit">Generate class pack</button>
       </form>
 
-      <section class="cp-card">
+      <section class="cp-card cp-output-card">
+        <div class="cp-card-title">Your class pack <span class="cp-card-note">Download each file when it's ready</span></div>
         <div class="pack-downloads">
           <button class="pack-dl-btn" id="dlLessonDocx" type="button" disabled>1. Lesson Plan (.docx)</button>
           <button class="pack-dl-btn" id="dlClassPptx" type="button" disabled>2. Class PPT (.pptx)</button>
@@ -99,7 +100,7 @@
           <button class="pack-tab" data-view="quiz" type="button">Exit Quiz &amp; Key</button>
         </div>
 
-        <div class="pack-preview" id="packPreview">Fill in Subject &amp; Topic on the left and click <strong>Generate 4-in-1 Class Pack</strong>.</div>
+        <div class="pack-preview" id="packPreview"><div class="cp-empty"><strong>Your class pack will appear here</strong>Fill in the subject and topic on the left, then click <em>Generate class pack</em>. You can preview the lesson plan, slides and quiz here before downloading.</div></div>
       </section>
     </div>
   </div>
@@ -124,22 +125,22 @@
       function renderView() {
         if (!currentPack) return;
         if (activeView === "lesson") {
-          preview.textContent = currentPack.lesson_plan_markdown || "";
+          preview.innerHTML = SterlingMarkdown.render(currentPack.lesson_plan_markdown || "");
         } else if (activeView === "slides") {
           const slides = (currentPack.deck && currentPack.deck.slides) || [];
-          preview.textContent = slides.map((s) =>
-            `Slide ${s.slide_no}: ${s.title}\n` +
-            (s.bullets || []).map((b) => `  • ${b}`).join("\n") +
-            `\n  [Teacher Script]: ${s.teacher_script || ""}\n` +
-            (s.real_world_example ? `  [Real-World Example]: ${s.real_world_example}\n` : "")
-          ).join("\n---\n\n");
+          preview.innerHTML = SterlingMarkdown.render(slides.map((s) =>
+            `### Slide ${s.slide_no}: ${s.title}\n` +
+            (s.bullets || []).map((b) => `- ${b}`).join("\n") +
+            `\n\n**What to say:** ${s.teacher_script || ""}\n` +
+            (s.real_world_example ? `\n**Real-world example:** ${s.real_world_example}\n` : "")
+          ).join("\n\n"));
         } else if (activeView === "quiz") {
           const qs = (currentPack.exit_quiz && currentPack.exit_quiz.questions) || [];
-          preview.textContent = qs.map((q) =>
-            `Q${q.q_no}. ${q.question}\n` +
-            (q.options || []).join("\n") +
-            `\n[Answer]: ${q.correct_answer} — ${q.explanation || ""}`
-          ).join("\n\n");
+          preview.innerHTML = SterlingMarkdown.render(qs.map((q) =>
+            `**Q${q.q_no}. ${q.question}**\n` +
+            (q.options || []).map((o) => `- ${o}`).join("\n") +
+            `\n\n*Answer:* ${q.correct_answer} — ${q.explanation || ""}`
+          ).join("\n\n"));
         }
       }
 
@@ -155,7 +156,7 @@
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         btn.disabled = true;
-        btn.textContent = "Generating 4-in-1 Pack...";
+        btn.textContent = "Generating class pack...";
         preview.textContent = "Generating Lesson Plan, PPT Slides, Teacher Script, and Exit Quiz...";
         try {
           const resp = await fetch("/api/class-pack", {
@@ -192,7 +193,7 @@
           preview.textContent = `Network error: ${err.message}`;
         } finally {
           btn.disabled = false;
-          btn.textContent = "Generate 4-in-1 Class Pack";
+          btn.textContent = "Generate class pack";
         }
       });
 

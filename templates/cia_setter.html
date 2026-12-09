@@ -313,7 +313,7 @@
       <!-- Left: Structured Faculty Inputs -->
       <form class="cia-card" id="ciaForm">
         <div class="cia-card-title">
-          <span>Paper Specifications</span>
+          <span>Paper details</span>
         </div>
 
         <div class="cia-field">
@@ -362,7 +362,7 @@
           <span>Student-only copy (leave out FACULTY ONLY answer key)</span>
         </label>
 
-        <button class="cia-primary-btn" id="generateBtn" type="submit">Generate CIA Paper</button>
+        <button class="cia-primary-btn" id="generateBtn" type="submit">Generate question paper</button>
       </form>
 
       <!-- Right: Output & Follow-up -->
@@ -380,8 +380,8 @@
 
         <div class="cia-thread" id="ciaThread">
           <div class="cia-empty" id="ciaEmptyState">
-            <strong>Ready to set your CIA paper</strong>
-            Fill in the course, unit, COs, total marks, duration, and format on the left, then click <em>Generate CIA Paper</em>.
+            <strong>Ready to set your paper</strong>
+            Fill in the course, unit, COs, total marks, duration, and format on the left, then click <em>Generate question paper</em>.
           </div>
         </div>
 
@@ -437,7 +437,7 @@
       function setBusy(isBusy) {
         generateBtn.disabled = isBusy;
         followupBtn.disabled = isBusy;
-        generateBtn.textContent = isBusy ? "Generating..." : "Generate CIA Paper";
+        generateBtn.textContent = isBusy ? "Generating..." : "Generate question paper";
       }
 
       function updateExportButtons() {

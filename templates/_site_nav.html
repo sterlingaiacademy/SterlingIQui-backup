@@ -61,6 +61,8 @@
   <div class="site-page-actions">{% if caller %}{{ caller() }}{% endif %}</div>
 </header>
 <link rel="stylesheet" href="{{ url_for('static', filename='site_nav.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='design.css') }}" />
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script src="{{ url_for('static', filename='site_nav.js') }}" defer></script>
 <script src="{{ url_for('static', filename='profile.js') }}"></script>
 <script src="{{ url_for('static', filename='history.js') }}"></script>

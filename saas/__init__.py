@@ -15,7 +15,7 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
-from flask import flash, g, jsonify, redirect, render_template, request, url_for
+from flask import flash, g, jsonify, redirect, render_template, request, session, url_for
 from flask_login import LoginManager, current_user, logout_user
 from flask_migrate import Migrate
 from sqlalchemy import event
@@ -87,7 +87,10 @@ def configure(app, test_config: dict | None = None) -> None:
         REMEMBER_COOKIE_HTTPONLY=True,
         REMEMBER_COOKIE_SAMESITE="Lax",
         REMEMBER_COOKIE_SECURE=secure,
-        REMEMBER_COOKIE_DURATION=timedelta(days=30),
+        # "Keep me logged in": lasts until the user logs out. Browsers cap cookies at 400 days,
+        # so the cookie is renewed on every visit and only lapses after 400 days unused.
+        # Logging out, changing/resetting the password, or an admin switching the account off ends it.
+        REMEMBER_COOKIE_DURATION=timedelta(days=400),
         PERMANENT_SESSION_LIFETIME=timedelta(hours=12),
         APP_BASE_URL=os.getenv("APP_BASE_URL", "").rstrip("/"),
         TRUST_PROXY=os.getenv("TRUST_PROXY", "false").lower() == "true",
@@ -117,6 +120,17 @@ def init_saas(app, test_config: dict | None = None) -> None:
     login_manager.login_message = "Please log in to continue."
     login_manager.login_message_category = "info"
     login_manager.session_protection = "basic"
+
+    @app.after_request
+    def _renew_keep_me_logged_in(response):
+        # Renew the "keep me logged in" cookie on each visit, but only for people who ticked it
+        # (Flask-Login's own REFRESH_EACH_REQUEST would give everyone one). Registered after
+        # init_app, so it runs before Flask-Login writes the cookie.
+        name = app.config.get("REMEMBER_COOKIE_NAME", "remember_token")
+        if (request.cookies.get(name) and "_remember" not in session and "_user_id" in session
+                and current_user.is_authenticated):
+            session["_remember"] = "set"
+        return response
 
     @login_manager.user_loader
     def load_user(user_id: str):

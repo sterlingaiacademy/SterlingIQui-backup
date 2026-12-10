@@ -41,7 +41,7 @@
       <button type="button" class="auth-show" data-toggle-password="password-{{ m }}" aria-pressed="false" aria-label="Show password">Show</button>
     </div>
   </div>
-  <label class="auth-check"><input type="checkbox" name="remember" /> <span>Keep me logged in on this computer for 30 days</span></label>
+  <label class="auth-check"><input type="checkbox" name="remember" /> <span>Keep me logged in until I log out<small class="auth-check-note">Don't tick this on a shared computer.</small></span></label>
   <button type="submit" class="auth-btn" data-busy="Logging in…">Log in</button>
 </form>
 {% endfor %}

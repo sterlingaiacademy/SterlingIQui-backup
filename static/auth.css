@@ -227,3 +227,5 @@
   .auth-title { font-size: 28px; }
   .auth-otp { font-size: 24px !important; letter-spacing: 0.35em; }
 }
+
+.auth-check-note { display: block; font: 400 13px/1.4 var(--font-sans); color: var(--ink-muted); margin-top: 2px; }

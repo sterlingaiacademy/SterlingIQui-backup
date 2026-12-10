@@ -47,6 +47,13 @@ def home_for(user) -> str:
     return url_for("platform_admin.index") if user.has_permission(MANAGE_PLATFORM) else "/"
 
 
+def _end_session() -> None:
+    """Log out and forget everything, including the 'keep me logged in' cookie."""
+    logout_user()
+    session.clear()
+    session["_remember"] = "clear"  # logout_user sets this, but session.clear() wipes it
+
+
 def _start_session(user, remember: bool) -> None:
     # New session on login (prevents session fixation); keep nothing from before.
     session.clear()
@@ -153,8 +160,7 @@ def logout():
     if current_user.is_authenticated:
         audit("logout", actor=current_user)
         db.session.commit()
-    logout_user()
-    session.clear()
+    _end_session()
     flash("You have been logged out.", "success")
     return redirect(url_for("auth.login"))
 
@@ -572,7 +578,7 @@ def reset_phone_verify():
     user.phone_verified_at = user.phone_verified_at or utcnow()
     audit("password.reset", actor=user, target=phones.masked(user.phone), detail="sms")
     db.session.commit()
-    session.clear()
+    _end_session()
     flash("Your password has been changed. Please log in with your new password.", "success")
     return redirect(url_for("auth.login", method="phone"))
 
@@ -597,8 +603,7 @@ def reset_password(token: str):
             tok.used_at = utcnow()
             audit("password.reset", actor=user, target=user.email)
             db.session.commit()
-            logout_user()
-            session.clear()
+            _end_session()
             flash("Your password has been changed. Please log in with your new password.", "success")
             return redirect(url_for("auth.login"))
     return render_template("auth/reset.html", error=error, token=token)

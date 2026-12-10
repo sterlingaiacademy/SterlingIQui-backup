@@ -514,6 +514,41 @@ class PhoneAuth(Base):
         self.assertIn(b"If <strong>+91", c.get("/forgot-password").data)  # same answer as a real account
 
 
+class StayLoggedIn(Base):
+    def remembered_client(self):
+        c = app.test_client()
+        self.post(c, "/login", {"email": "teacher@alpha.test", "password": PW, "remember": "on"})
+        cookie = c.get_cookie("remember_token")
+        self.assertIsNotNone(cookie)
+        self.assertGreater((cookie.expires.replace(tzinfo=None) - utcnow().replace(tzinfo=None)).days, 390)
+        return c
+
+    def drop_session(self, c):  # what happens when the browser is closed / the 12-hour session ends
+        c.delete_cookie("session", domain="localhost")
+
+    def test_stays_logged_in_until_logout(self):
+        c = self.remembered_client()
+        self.drop_session(c)
+        self.assertEqual(c.get("/api/me").status_code, 200)
+        self.post(c, "/logout")
+        self.assertIsNone(c.get_cookie("remember_token"))
+        self.assertEqual(c.get("/api/me").status_code, 401)
+
+    def test_without_tick_no_long_login(self):
+        c = self.client_for("teacher@alpha.test")
+        c.get("/"); c.get("/api/me")
+        self.assertIsNone(c.get_cookie("remember_token"))
+        self.drop_session(c)
+        self.assertEqual(c.get("/api/me").status_code, 401)
+
+    def test_password_change_ends_remembered_logins(self):
+        c = self.remembered_client()
+        self.post(self.client_for("teacher@alpha.test"), "/account/password",
+                  {"current_password": PW, "password": "Changed-pass-55", "confirm_password": "Changed-pass-55"})
+        self.drop_session(c)
+        self.assertEqual(c.get("/api/me").status_code, 401)
+
+
 class EmailDelivery(Base):
     def test_production_without_smtp_refuses_email_signup(self):
         app.config.update(TESTING=False, APP_ENV="production", SMTP_HOST="")

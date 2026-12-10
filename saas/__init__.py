@@ -34,6 +34,8 @@ TOOL_IDS = ["classpack", "ppt", "platform", "cia", "evaluator", "feedback", "sim
 PUBLIC_ENDPOINTS = {
     "static", "auth.login", "auth.register", "auth.verify_email", "auth.resend_verification",
     "auth.forgot_password", "auth.reset_password", "auth.check_code", "healthz",
+    "auth.phone_send", "auth.phone_resend", "auth.phone_verify", "auth.phone_restart",
+    "auth.reset_phone_send", "auth.reset_phone_resend", "auth.reset_phone_verify",
 }
 
 login_manager = LoginManager()
@@ -94,6 +96,11 @@ def configure(app, test_config: dict | None = None) -> None:
         SMTP_USERNAME=os.getenv("SMTP_USERNAME", ""),
         SMTP_PASSWORD=os.getenv("SMTP_PASSWORD", ""),
         MAIL_FROM=os.getenv("MAIL_FROM", ""),
+        MAIL_REPLY_TO=os.getenv("MAIL_REPLY_TO", ""),
+        APP_ENV=os.getenv("APP_ENV", "development").lower(),
+        TWILIO_ACCOUNT_SID=os.getenv("TWILIO_ACCOUNT_SID", ""),
+        TWILIO_AUTH_TOKEN=os.getenv("TWILIO_AUTH_TOKEN", ""),
+        TWILIO_VERIFY_SERVICE_SID=os.getenv("TWILIO_VERIFY_SERVICE_SID", ""),
         MAX_CONTENT_LENGTH=int(os.getenv("MAX_UPLOAD_MB", "40")) * 1024 * 1024,
     )
     if test_config:
@@ -251,7 +258,8 @@ def account_payload() -> dict | None:
     return {
         "name": u.full_name,
         "firstName": u.first_name,
-        "email": u.email,
+        "email": u.email or u.phone_display,
+        "phone": u.phone_display,
         "role": u.role,
         "roleLabel": role_label(u.role),
         "college": inst.name if inst else "STERLING IQ (platform)",

@@ -40,6 +40,31 @@ def register_cli(app) -> None:
         db.session.commit()
         click.echo(f"Super admin {email} created. Log in at /login.")
 
+    @app.cli.command("send-test-email")
+    @click.argument("to")
+    def send_test_email(to: str):
+        """Send one email to check the SMTP settings in .env."""
+        from saas import mailer
+
+        mode = mailer.mode()
+        if mode != "smtp":
+            raise click.ClickException("SMTP_HOST is not set in .env, so emails are only printed in the terminal (development) "
+                                       "or not sent at all (production). Add SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD and MAIL_FROM.")
+        ok = mailer.send_email(to, "STERLING IQ test email", "Email is working",
+                               ["If you can read this, STERLING IQ can send confirmation and password-reset emails."],
+                               "Open STERLING IQ", app.config.get("APP_BASE_URL") or "http://127.0.0.1:5000", "Sent by flask send-test-email.")
+        if not ok:
+            raise click.ClickException("The mail server refused the message. The reason is in the log line above.")
+        click.echo(f"Sent to {to}. Check the inbox (and spam folder).")
+
+    @app.cli.command("sms-status")
+    def sms_status():
+        """Show whether SMS codes (Twilio Verify) are configured, without sending anything."""
+        from saas import phone, sms
+
+        click.echo(f"Twilio Verify configured: {'yes' if sms.configured() else 'no'}")
+        click.echo("Countries allowed: " + ", ".join(f"+{c['code']} {c['name']}" for c in phone.country_options()))
+
     @app.cli.command("create-college")
     @click.argument("name")
     @click.argument("admin_email")

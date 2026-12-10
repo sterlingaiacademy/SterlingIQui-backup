@@ -79,8 +79,8 @@
           </div>
         </div>
         <div class="field" style="margin-bottom:0">
-          <label>Email</label>
-          <p style="margin:0;font:400 16px/1.4 var(--font-sans);color:var(--ink-soft)">{{ user.email }} · <a href="{{ url_for('auth.change_password') }}" style="color:var(--navy);font-weight:600">Change password</a></p>
+          <label>{{ 'Email and mobile' if user.email and user.phone else 'Email' if user.email else 'Mobile number' }}</label>
+          <p style="margin:0;font:400 16px/1.4 var(--font-sans);color:var(--ink-soft)">{{ [user.email, user.phone_display] | select | join(' · ') }} · <a href="{{ url_for('auth.change_password') }}" style="color:var(--navy);font-weight:600">Change password</a></p>
         </div>
       </section>
 

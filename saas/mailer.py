@@ -1,7 +1,13 @@
 """Sends account emails (verify, reset, invite).
 
-If SMTP_HOST is set, mail goes out over SMTP (TLS). Otherwise, for local
-development, the email is printed to the server console instead of being sent.
+Delivery modes (see `mode()`):
+  "smtp"     SMTP_HOST is set: mail goes out over SMTP (STARTTLS on 587, SSL on 465).
+  "console"  development only, no SMTP_HOST: the email is printed in the terminal
+             running the app (nothing is delivered to an inbox).
+  "off"      production with no SMTP_HOST: nothing can be sent, and callers say so.
+
+Every send returns True only if the mail server accepted the message.
+Test the settings with:  flask --app app send-test-email you@example.com
 """
 
 from __future__ import annotations
@@ -40,6 +46,19 @@ def _layout(heading: str, body_lines: list[str], button_text: str, link: str, fo
     return text, html
 
 
+def mode() -> str:
+    cfg = current_app.config
+    if cfg.get("TESTING"):
+        return "test"
+    if cfg.get("SMTP_HOST"):
+        return "smtp"
+    return "off" if cfg.get("APP_ENV") == "production" else "console"
+
+
+def can_send() -> bool:
+    return mode() != "off"
+
+
 def send_email(to: str, subject: str, heading: str, body_lines: list[str], button_text: str, link: str, footer: str) -> bool:
     text, html = _layout(heading, body_lines, button_text, link, footer)
     cfg = current_app.config
@@ -50,6 +69,9 @@ def send_email(to: str, subject: str, heading: str, body_lines: list[str], butto
 
     host = cfg.get("SMTP_HOST")
     if not host:
+        if mode() == "off":
+            log.error("Email to %s NOT sent: SMTP_HOST is not configured.", to)
+            return False
         # Development: no mail server configured. Print so the developer can click the link.
         print(f"\n===== EMAIL (not sent: SMTP_HOST is not set) =====\nTo: {to}\nSubject: {subject}\n\n{text}\n==================================================\n", flush=True)
         return True
@@ -57,6 +79,7 @@ def send_email(to: str, subject: str, heading: str, body_lines: list[str], butto
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = cfg.get("MAIL_FROM") or cfg.get("SMTP_USERNAME") or "no-reply@localhost"
+    msg["Reply-To"] = cfg.get("MAIL_REPLY_TO") or msg["From"]
     msg["To"] = to
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
@@ -72,8 +95,14 @@ def send_email(to: str, subject: str, heading: str, body_lines: list[str], butto
                 server.login(cfg["SMTP_USERNAME"], cfg.get("SMTP_PASSWORD") or "")
             server.send_message(msg)
         return True
+    except smtplib.SMTPAuthenticationError:
+        log.error("Email to %s failed: the SMTP username or password was rejected (for Gmail, use an App Password).", to)
+        return False
+    except smtplib.SMTPSenderRefused:
+        log.error("Email to %s failed: MAIL_FROM is not an allowed sender for this SMTP account.", to)
+        return False
     except Exception as exc:  # never crash a request because mail failed
-        log.error("Email to %s failed: %s", to, exc.__class__.__name__)
+        log.error("Email to %s failed: %s: %s", to, exc.__class__.__name__, str(exc)[:200])
         return False
 
 

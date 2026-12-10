@@ -32,11 +32,20 @@ Add a college from the command line: `flask --app app create-college "College Na
 python -m unittest discover -s tests -v
 ```
 
-29 automated tests cover the login wall, CSRF, registration, verification, password reset, rate limiting, roles, and isolation between colleges: saved work, syllabus documents, admin actions and programme lists.
+40 automated tests cover the login wall, CSRF, email and mobile sign-up, SMS code checks (with a stand-in for Twilio that only accepts the real code), login by email or mobile, password reset by email or SMS, rate limits, roles, and isolation between colleges.
+
+## Sign-up and login
+
+- **Email:** name, email, password twice. A confirmation link is emailed; after clicking it the teacher can log in.
+- **Mobile:** name, mobile number, "Send OTP", then the 6-digit SMS code and the password twice. The account is created only after Twilio Verify approves the code.
+- **Login:** email + password, or mobile + password. No code is asked for at login.
+- **College:** the college admin shares the sign-up link from *Manage college* (the join code is inside it), or teachers type the join code.
+
+Email needs `SMTP_*` in `.env`; test it with `flask --app app send-test-email you@example.com`. SMS needs the three `TWILIO_*` values; check with `flask --app app sms-status`. See `.env.example`.
 
 ## Production checklist
 
-- Set `APP_ENV=production`, a random `SECRET_KEY`, `DATABASE_URL=postgresql://…` (`pip install "psycopg[binary]"`), `APP_BASE_URL`, `SESSION_COOKIE_SECURE=true`, and the `SMTP_*` settings.
+- Set `APP_ENV=production`, a random `SECRET_KEY`, `DATABASE_URL=postgresql://…` (`pip install "psycopg[binary]"`), `APP_BASE_URL`, `SESSION_COOKIE_SECURE=true`, the `SMTP_*` settings (without them, production switches email sign-up off), and the `TWILIO_*` settings for mobile sign-up.
 - Run `flask --app app db upgrade` on each deploy. Serve with a WSGI server, for example `gunicorn -w 4 app:app`, behind HTTPS, and set `TRUST_PROXY=true` behind a proxy.
 - Rate limits are kept in memory per process. With several servers, move them to Redis.
 

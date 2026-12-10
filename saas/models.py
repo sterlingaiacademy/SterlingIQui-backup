@@ -128,12 +128,15 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     # Empty only for platform staff (super admins).
     institution_id = db.Column(db.Integer, db.ForeignKey("institutions.id", ondelete="CASCADE"), nullable=True, index=True)
-    email = db.Column(db.String(254), nullable=False, unique=True, index=True)
+    # A user has an email, a phone number, or both. Either can be used to log in.
+    email = db.Column(db.String(254), nullable=True, unique=True, index=True)
+    phone = db.Column(db.String(20), nullable=True, unique=True, index=True)  # E.164, e.g. +919876543210
     full_name = db.Column(db.String(160), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(40), nullable=False, default="teacher")
     department_id = db.Column(db.Integer, db.ForeignKey("departments.id", ondelete="SET NULL"), nullable=True)
     email_verified_at = db.Column(db.DateTime, nullable=True)
+    phone_verified_at = db.Column(db.DateTime, nullable=True)  # set only after the SMS code is approved
     active = db.Column("is_active", db.Boolean, nullable=False, default=True)
     session_version = db.Column(db.Integer, nullable=False, default=1)
     preferences = db.Column(db.JSON, nullable=False, default=dict)
@@ -156,6 +159,25 @@ class User(UserMixin, db.Model):
     @property
     def email_verified(self) -> bool:
         return self.email_verified_at is not None
+
+    @property
+    def phone_verified(self) -> bool:
+        return self.phone_verified_at is not None
+
+    @property
+    def is_verified(self) -> bool:
+        """May log in once the email or phone they signed up with is confirmed."""
+        return self.email_verified or self.phone_verified
+
+    @property
+    def login_id(self) -> str:
+        return self.email or self.phone or f"user {self.id}"
+
+    @property
+    def phone_display(self) -> str:
+        from saas.phone import pretty
+
+        return pretty(self.phone) if self.phone else ""
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)  # scrypt (Werkzeug default)

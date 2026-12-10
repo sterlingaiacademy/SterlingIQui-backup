@@ -27,7 +27,8 @@ from flask import g  # noqa: E402
 from flask.testing import FlaskClient  # noqa: E402
 
 app = app_module.app
-app.config.update(TESTING=True, RATELIMIT_DISABLED=True, SERVER_NAME="localhost")
+app.config.update(TESTING=True, RATELIMIT_DISABLED=True, SERVER_NAME="localhost",
+                  TWILIO_ACCOUNT_SID="ACtest", TWILIO_AUTH_TOKEN="test", TWILIO_VERIFY_SERVICE_SID="VAtest")
 
 
 class IsolatedClient(FlaskClient):
@@ -110,10 +111,11 @@ class Base(unittest.TestCase):
         if tok is None:
             with c.session_transaction() as s:
                 tok = s.get("_csrf")
-            if tok is None:
-                c.get("/setup")
-                with c.session_transaction() as s:
-                    tok = s.get("_csrf")
+            for page in ("/login", "/setup"):  # anonymous / logged-in: whichever page renders a form
+                if tok is None:
+                    c.get(page)
+                    with c.session_transaction() as s:
+                        tok = s.get("_csrf")
         data["csrf_token"] = tok
         return c.post(url, data=data, **kw)
 
@@ -200,7 +202,7 @@ class Login(Base):
 class Registration(Base):
     def test_join_code_then_verify(self):
         c = app.test_client()
-        r = self.post(c, "/register", {"full_name": "Neha Shah", "email": "neha@alpha.test", "password": "Teach-ing-2026",
+        r = self.post(c, "/register", {"full_name": "Neha Shah", "email": "neha@alpha.test", "password": "Teach-ing-2026", "confirm_password": "Teach-ing-2026",
                                        "join_code": self.a.join_code.lower()})
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"Check your email", r.data)
@@ -223,13 +225,13 @@ class Registration(Base):
     def test_domain_restriction(self):
         self.a.allowed_email_domains = "alpha.edu.in"
         db.session.commit()
-        r = self.post(app.test_client(), "/register", {"full_name": "Out Sider", "email": "out@gmail.com", "password": "Teach-ing-2026", "join_code": self.a.join_code})
+        r = self.post(app.test_client(), "/register", {"full_name": "Out Sider", "email": "out@gmail.com", "password": "Teach-ing-2026", "confirm_password": "Teach-ing-2026", "join_code": self.a.join_code})
         self.assertIn(b"only accepts college email", r.data)
-        r = self.post(app.test_client(), "/register", {"full_name": "In Sider", "email": "in@alpha.edu.in", "password": "Teach-ing-2026", "join_code": self.a.join_code})
+        r = self.post(app.test_client(), "/register", {"full_name": "In Sider", "email": "in@alpha.edu.in", "password": "Teach-ing-2026", "confirm_password": "Teach-ing-2026", "join_code": self.a.join_code})
         self.assertIn(b"Check your email", r.data)
 
     def test_duplicate_email(self):
-        r = self.post(app.test_client(), "/register", {"full_name": "Dup", "email": "teacher@beta.test", "password": "Teach-ing-2026", "join_code": self.a.join_code})
+        r = self.post(app.test_client(), "/register", {"full_name": "Dup", "email": "teacher@beta.test", "password": "Teach-ing-2026", "confirm_password": "Teach-ing-2026", "join_code": self.a.join_code})
         self.assertIn(b"already exists", r.data)
 
     def test_invite_link_sets_role_and_college(self):
@@ -239,7 +241,7 @@ class Registration(Base):
         token = link.split("invite=")[1]
         c = app.test_client()
         self.assertIn(b"Join Alpha College", c.get(link).data)
-        r = self.post(c, "/register", {"invite": token, "full_name": "Head Of Dept", "password": "Teach-ing-2026",
+        r = self.post(c, "/register", {"invite": token, "full_name": "Head Of Dept", "password": "Teach-ing-2026", "confirm_password": "Teach-ing-2026",
                                        "email": "attacker@evil.test", "join_code": self.b.join_code})
         self.assertEqual(r.status_code, 302)
         u = User.query.filter_by(email="hod@alpha.test").one()  # email comes from the invite, not the form
@@ -263,12 +265,12 @@ class PasswordReset(Base):
         r = self.post(c, "/forgot-password", {"email": "teacher@alpha.test"})
         self.assertIn(b"If <strong>teacher@alpha.test</strong> has", r.data)
         link = mailer.OUTBOX[-1]["link"].replace("http://localhost", "")
-        r = self.post(c, link, {"password": "Brand-new-pass-9"})
+        r = self.post(c, link, {"password": "Brand-new-pass-9", "confirm_password": "Brand-new-pass-9"})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(other_device.get("/api/me").status_code, 401)  # old session is dead
         self.assertEqual(self.post(app.test_client(), "/login", {"email": "teacher@alpha.test", "password": PW}).status_code, 200)
         self.client_for("teacher@alpha.test", "Brand-new-pass-9")
-        self.assertEqual(self.post(c, link, {"password": "Another-pass-10"}).status_code, 410)  # single use
+        self.assertEqual(self.post(c, link, {"password": "Another-pass-10", "confirm_password": "Another-pass-10"}).status_code, 410)  # single use
 
     def test_unknown_email_gets_same_answer(self):
         r = self.post(app.test_client(), "/forgot-password", {"email": "nobody@nowhere.test"})
@@ -373,6 +375,165 @@ class Roles(Base):
         self.post(root, f"/platform-admin/colleges/{inst.id}/status", {"active": "0"})
         db.session.refresh(inst)
         self.assertEqual(inst.status, "suspended")
+
+
+import secrets  # noqa: E402
+
+from saas import sms  # noqa: E402
+
+
+class FakeVerify:
+    """Stands in for Twilio Verify: random code per send, approves only that exact code."""
+
+    def __init__(self):
+        self.codes, self.sent, self.checks = {}, [], 0
+
+    def __call__(self, path, data):
+        if path == "Verifications":
+            self.codes[data["To"]] = f"{secrets.randbelow(10**6):06d}"
+            self.sent.append(data["To"])
+            return 201, {"status": "pending"}
+        self.checks += 1
+        if data["To"] not in self.codes:
+            return 404, {"code": 20404}
+        if data["Code"] == self.codes[data["To"]]:
+            del self.codes[data["To"]]
+            return 200, {"status": "approved"}
+        return 200, {"status": "pending"}
+
+
+class PhoneAuth(Base):
+    def setUp(self):
+        super().setUp()
+        self.fake = FakeVerify()
+        self._orig = sms._post
+        sms._post = self.fake
+
+    def tearDown(self):
+        sms._post = self._orig
+        super().tearDown()
+
+    def start(self, c, number="98765 43210", name="Ravi Menon", code=None):
+        return self.post(c, "/register/phone/send", {"full_name": name, "country": "91", "phone": number,
+                                                    "join_code": code or self.a.join_code})
+
+    def finish(self, c, otp, pw="Teach-ing-2026", confirm=None):
+        return self.post(c, "/register/phone/verify", {"otp": otp, "password": pw, "confirm_password": confirm or pw})
+
+    def test_phone_signup_login_without_otp(self):
+        c = app.test_client()
+        r = self.start(c)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.fake.sent, ["+919876543210"])
+        self.assertIn(b"Enter your code", c.get("/register").data)
+        self.assertIsNone(User.query.filter_by(phone="+919876543210").first())  # nothing created before the code
+        r = self.finish(c, self.fake.codes["+919876543210"])
+        self.assertEqual(r.status_code, 302)
+        u = User.query.filter_by(phone="+919876543210").one()
+        self.assertEqual((u.institution_id, u.role, u.email), (self.a.id, "teacher", None))
+        self.assertTrue(u.phone_verified and u.password_hash.startswith("scrypt:"))
+        self.assertEqual(c.get("/api/me").json["college"], "Alpha College")
+        # Later: log in with phone + password only. No SMS is sent.
+        sent_before = len(self.fake.sent)
+        r = self.post(app.test_client(), "/login", {"method": "phone", "country": "91", "phone": "+91 98765-43210", "password": "Teach-ing-2026"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(len(self.fake.sent), sent_before)
+
+    def test_wrong_code_never_verifies(self):
+        c = app.test_client()
+        self.start(c)
+        real = self.fake.codes["+919876543210"]
+        wrong = "000000" if real != "000000" else "111111"
+        r = self.finish(c, wrong)
+        self.assertIn(b"isn&#39;t right", r.data)
+        self.assertIsNone(User.query.filter_by(phone="+919876543210").first())
+        for _ in range(4):
+            self.finish(c, wrong)
+        r = self.finish(c, real)  # attempts used up: even the right code is refused now
+        self.assertIn(b"Too many wrong codes", r.data)
+        self.assertIsNone(User.query.filter_by(phone="+919876543210").first())
+
+    def test_password_mismatch_does_not_use_code(self):
+        c = app.test_client()
+        self.start(c)
+        r = self.finish(c, self.fake.codes["+919876543210"], confirm="Different-pass-1")
+        self.assertIn(b"don&#39;t match", r.data)
+        self.assertEqual(self.fake.checks, 0)
+        self.assertEqual(self.finish(c, self.fake.codes["+919876543210"]).status_code, 302)
+
+    def test_bad_number_and_taken_number(self):
+        r = self.start(app.test_client(), number="12345")
+        self.assertIn(b"doesn&#39;t look like a India mobile", r.data)
+        self.a_teacher.phone = "+919876543210"
+        db.session.commit()
+        r = self.start(app.test_client())
+        self.assertIn(b"already exists", r.data)
+        self.assertEqual(self.fake.sent, [])
+
+    def test_resend_cooldown_and_sms_limits(self):
+        c = app.test_client()
+        self.start(c)
+        r = self.post(c, "/register/phone/resend")
+        self.assertEqual(len(self.fake.sent), 1)  # too soon: not sent again
+        app.config["RATELIMIT_DISABLED"] = False
+        try:
+            for _ in range(5):
+                self.start(app.test_client(), number="91234 56789")
+            self.assertLessEqual(self.fake.sent.count("+919123456789"), 3)
+        finally:
+            app.config["RATELIMIT_DISABLED"] = True
+
+    def test_not_configured_means_unavailable(self):
+        app.config["TWILIO_AUTH_TOKEN"] = ""
+        try:
+            r = self.start(app.test_client())
+            self.assertIn(b"isn&#39;t switched on yet", r.data)
+            self.assertEqual(self.fake.sent, [])
+        finally:
+            app.config["TWILIO_AUTH_TOKEN"] = "test"
+
+    def test_reset_password_by_sms(self):
+        self.a_teacher.phone = "+919811111111"
+        self.a_teacher.phone_verified_at = utcnow()
+        db.session.commit()
+        other_device = self.client_for("teacher@alpha.test")
+        c = app.test_client()
+        self.post(c, "/forgot-password/phone/send", {"country": "91", "phone": "98111 11111"})
+        self.assertEqual(self.fake.sent, ["+919811111111"])
+        r = self.post(c, "/forgot-password/phone/verify", {"otp": self.fake.codes["+919811111111"],
+                                                          "password": "Fresh-pass-77", "confirm_password": "Fresh-pass-77"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(other_device.get("/api/me").status_code, 401)
+        self.client_for("teacher@alpha.test", "Fresh-pass-77")
+
+    def test_reset_unknown_number_sends_nothing(self):
+        c = app.test_client()
+        r = self.post(c, "/forgot-password/phone/send", {"country": "91", "phone": "97000 00000"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.fake.sent, [])
+        self.assertIn(b"If <strong>+91", c.get("/forgot-password").data)  # same answer as a real account
+
+
+class EmailDelivery(Base):
+    def test_production_without_smtp_refuses_email_signup(self):
+        app.config.update(TESTING=False, APP_ENV="production", SMTP_HOST="")
+        try:
+            from saas import mailer as m
+            self.assertEqual(m.mode(), "off")
+            self.assertFalse(m.send_email("x@y.test", "s", "h", ["b"], "go", "http://x", "f"))
+        finally:
+            app.config.update(TESTING=True, APP_ENV="development")
+
+    def test_signup_requires_matching_passwords(self):
+        r = self.post(app.test_client(), "/register", {"full_name": "Asha Rao", "email": "asha@alpha.test", "password": "Teach-ing-2026",
+                                                       "confirm_password": "Teach-ing-2027", "join_code": self.a.join_code})
+        self.assertIn(b"don&#39;t match", r.data)
+        self.assertIsNone(User.query.filter_by(email="asha@alpha.test").first())
+
+    def test_signup_link_with_code(self):
+        page = app.test_client().get(f"/register?code={self.a.join_code}").data
+        self.assertIn(b"You're joining", page)
+        self.assertIn(b"Alpha College", page)
 
 
 if __name__ == "__main__":

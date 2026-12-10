@@ -56,7 +56,7 @@ def index():
         role_label=role_label, tool_names=TOOL_NAMES, tool_ids=TOOL_IDS,
         hidden_tools=set((inst.settings or {}).get("hidden_tools", [])),
         indian_default=(inst.settings or {}).get("indian_default", True) is not False,
-        register_url=external_url("auth.register"), new_link=new_link,
+        register_url=external_url("auth.register", code=inst.join_code), new_link=new_link,
         teacher_count=sum(1 for u in users if u.active),
     )
 
@@ -119,7 +119,7 @@ def change_role(user_id: int):
         old = user.role
         user.role = role
         user.session_version += 1  # new permissions take effect on their next page
-        audit("user.role_changed", actor=current_user, target=user.email, detail=f"{role_label(old)} → {role_label(role)}")
+        audit("user.role_changed", actor=current_user, target=user.login_id, detail=f"{role_label(old)} → {role_label(role)}")
         db.session.commit()
         flash(f"{user.full_name} is now a {role_label(role).lower()}.", "success")
     return _back("teachers")
@@ -138,7 +138,7 @@ def change_status(user_id: int):
         return _back("teachers")
     user.active = activate
     user.session_version += 1  # signs them out immediately when switched off
-    audit("user.activated" if activate else "user.deactivated", actor=current_user, target=user.email)
+    audit("user.activated" if activate else "user.deactivated", actor=current_user, target=user.login_id)
     db.session.commit()
     flash(f"{user.full_name} can {'now' if activate else 'no longer'} log in.", "success")
     return _back("teachers")
@@ -151,7 +151,7 @@ def mark_verified(user_id: int):
     user = get_scoped_or_404(User, user_id)
     if not user.email_verified:
         user.email_verified_at = utcnow()
-        audit("user.verified_by_admin", actor=current_user, target=user.email)
+        audit("user.verified_by_admin", actor=current_user, target=user.login_id)
         db.session.commit()
         flash(f"{user.full_name} can now log in.", "success")
     return _back("teachers")

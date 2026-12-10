@@ -52,7 +52,11 @@
             <span class="adm-code-value" id="joinCode">{{ inst.join_code }}</span>
             <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" data-copy="#joinCode">Copy code</button>
           </div>
-          <p class="adm-hint" style="margin:14px 0 8px">Sign-up page: <a href="{{ register_url }}" style="color:var(--navy)">{{ register_url }}</a></p>
+          <p class="adm-hint" style="margin:14px 0 6px"><strong>Easiest:</strong> share this sign-up link. The code is already inside it, so teachers only enter their name and email or mobile number.</p>
+          <div class="adm-linkbox" style="margin:0 0 12px">
+            <input type="text" readonly value="{{ register_url }}" id="signupLink" aria-label="Sign-up link" />
+            <button type="button" class="adm-btn adm-btn-sm" data-copy="#signupLink">Copy link</button>
+          </div>
           {% if inst.domain_list() %}<p class="adm-hint" style="margin:0 0 10px">Only emails ending in {% for d in inst.domain_list() %}<strong>@{{ d }}</strong>{{ ', ' if not loop.last }}{% endfor %} can join with this code.</p>{% endif %}
           <form method="post" action="{{ url_for('admin.rotate_code') }}" data-confirm="Make a new code? The current code will stop working straight away. People who already joined are not affected.">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -108,7 +112,7 @@
             <tbody>
             {% for u in users %}
               <tr>
-                <td class="adm-person"><strong>{{ u.full_name }}{% if u.id == current_user.id %} (you){% endif %}</strong><span>{{ u.email }}{% if u.department %} · {{ u.department.name }}{% endif %}</span></td>
+                <td class="adm-person"><strong>{{ u.full_name }}{% if u.id == current_user.id %} (you){% endif %}</strong><span>{{ [u.email, u.phone_display] | select | join(" · ") }}{% if u.department %} · {{ u.department.name }}{% endif %}</span></td>
                 <td>
                   {% if u.id == current_user.id %}
                     <span class="adm-pill adm-pill-admin">{{ role_label(u.role) }}</span>
@@ -124,13 +128,13 @@
                 </td>
                 <td>
                   {% if not u.active %}<span class="adm-pill adm-pill-off">Switched off</span>
-                  {% elif not u.email_verified %}<span class="adm-pill adm-pill-warn">Email not confirmed</span>
+                  {% elif not u.is_verified %}<span class="adm-pill adm-pill-warn">Email not confirmed</span>
                   {% else %}<span class="adm-pill adm-pill-ok">Active</span>{% endif %}
                 </td>
                 <td class="adm-muted">{{ u.last_login_at.strftime('%d %b %Y') if u.last_login_at else 'Never' }}</td>
                 <td>
                   <div class="adm-actions">
-                  {% if u.active and not u.email_verified %}
+                  {% if u.active and not u.is_verified and u.email %}
                     <form method="post" action="{{ url_for('admin.mark_verified', user_id=u.id) }}">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                       <button class="adm-btn adm-btn-ghost adm-btn-sm" type="submit" title="Use this if their confirmation email didn't arrive">Confirm email</button>

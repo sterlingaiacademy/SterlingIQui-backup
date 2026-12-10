@@ -129,3 +129,20 @@ Each new college starts with an invite link for its first admin, which the Super
 - An audit log records logins, invites and admin changes.
 
 See `README.md` for environment variables, setup and test steps.
+
+
+## Part C: email and mobile sign-in (added later)
+
+### Why confirmation emails were not arriving
+`.env` had no `SMTP_*` settings, so the mailer was in "console" mode: every email was printed in the server terminal and never sent. The sign-up page also ignored whether sending worked and always said "we've sent you a link". Now:
+- `saas/mailer.py` has three modes: `smtp` (real sending), `console` (development only, and the page says so), `off` (production without SMTP: email sign-up is refused with a clear message instead of a link that never arrives).
+- A failed send is shown to the user with a "send again" button and logged with the reason (wrong Gmail password vs. unverified sender, for example).
+- `flask --app app send-test-email <address>` checks the settings.
+
+### Mobile numbers
+- `users.phone` (E.164, unique) and `users.phone_verified_at` were added; `users.email` became optional. Migration `73e79d1cb405` only adds columns, so existing accounts are unchanged.
+- SMS codes use **Twilio Verify** (`saas/sms.py`, plain HTTPS via `requests`). Twilio creates, sends, expires (10 minutes) and checks the code; the app never sees or stores it, so nothing can be faked. A number is marked verified only when Twilio answers `approved`.
+- Sign-up keeps the pending details in the signed session until the code is approved; no account exists before that.
+- Limits: 3 codes per number per 10 minutes and 8 a day, 10 per network per hour, 30-second wait before "send again", 5 wrong codes per sent code, 30 code checks per network per hour.
+- Login by mobile is mobile + password. Forgot-password by mobile sends a code, then sets the new password and signs out other devices. Unknown numbers get the same reply and no SMS.
+- Mobile sign-up joins through the college join code or sign-up link (invitations stay email-based), always as a teacher.

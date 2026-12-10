@@ -59,6 +59,75 @@
         btn.setAttribute("aria-pressed", show ? "true" : "false");
       });
     });
+    // Email / mobile tabs: switch instantly (the links still work without JavaScript)
+    document.querySelectorAll("[data-method-tab]").forEach(function (tab) {
+      tab.addEventListener("click", function (e) {
+        var m = tab.getAttribute("data-method-tab");
+        var panels = document.querySelectorAll("[data-method-panel]");
+        if (!panels.length) return;
+        e.preventDefault();
+        document.querySelectorAll("[data-method-tab]").forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        panels.forEach(function (p) { p.hidden = p.getAttribute("data-method-panel") !== m; });
+        // carry the name across so it isn't typed twice
+        var shown = document.querySelector('[data-method-panel="' + m + '"]');
+        var other = document.querySelector('[data-method-panel]:not([data-method-panel="' + m + '"])');
+        var a = shown && shown.querySelector('[name="full_name"]'), b = other && other.querySelector('[name="full_name"]');
+        if (a && b && !a.value) a.value = b.value;
+        var first = shown && shown.querySelector("input:not([type=hidden]):not([disabled])");
+        if (first) first.focus();
+        history.replaceState(null, "", tab.getAttribute("href"));
+      });
+    });
+    // Password strength checklist + meter
+    document.querySelectorAll("[data-strength]").forEach(function (pw) {
+      var list = document.getElementById(pw.getAttribute("data-strength"));
+      var meter = pw.closest(".auth-field").querySelector(".auth-meter span");
+      function update() {
+        var v = pw.value;
+        var rules = { len: v.length >= 8, mix: /[A-Za-z]/.test(v) && /\d/.test(v), strong: v.length >= 12 || /[^A-Za-z0-9]/.test(v) };
+        Object.keys(rules).forEach(function (k) {
+          var li = list.querySelector('[data-rule="' + k + '"]');
+          if (li) li.classList.toggle("ok", rules[k]);
+        });
+        var score = (rules.len ? 1 : 0) + (rules.mix ? 1 : 0) + (rules.strong ? 1 : 0) + (v.length >= 14 ? 1 : 0);
+        if (meter) {
+          meter.style.width = v ? Math.max(score, 1) * 25 + "%" : "0";
+          meter.className = score <= 1 ? "weak" : score === 2 ? "ok" : "strong";
+        }
+      }
+      pw.addEventListener("input", update);
+      update();
+    });
+    // "Passwords match" hint
+    document.querySelectorAll("[data-match]").forEach(function (c) {
+      var pw = document.getElementById(c.getAttribute("data-match"));
+      var field = c.closest(".auth-field"), hint = field.querySelector("[data-match-hint]"), original = hint.textContent;
+      function update() {
+        if (!c.value) { field.classList.remove("is-ok"); hint.textContent = original; return; }
+        var same = c.value === pw.value;
+        field.classList.toggle("is-ok", same);
+        if (same) field.classList.remove("has-error");
+        hint.textContent = same ? "✓ Passwords match" : "Not the same yet";
+      }
+      c.addEventListener("input", update); pw.addEventListener("input", update);
+    });
+    // "Send the code again" countdown
+    document.querySelectorAll("[data-countdown]").forEach(function (btn) {
+      var left = parseInt(btn.getAttribute("data-countdown"), 10) || 0, label = btn.textContent;
+      function tick() {
+        if (left <= 0) { btn.disabled = false; btn.textContent = label; return; }
+        btn.disabled = true; btn.textContent = label + " (" + left + "s)"; left -= 1; setTimeout(tick, 1000);
+      }
+      tick();
+    });
+    // OTP box: digits only
+    document.querySelectorAll(".auth-otp").forEach(function (o) {
+      o.addEventListener("input", function () { o.value = o.value.replace(/\D/g, "").slice(0, 8); });
+    });
     // Disable the submit button after one click so forms aren't sent twice
     document.querySelectorAll("form[data-once]").forEach(function (form) {
       form.addEventListener("submit", function () {

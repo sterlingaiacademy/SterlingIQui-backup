@@ -36,8 +36,8 @@ python -m unittest discover -s tests -v
 
 ## Sign-up and login
 
-- **Email:** name, email, password twice. A confirmation link is emailed; after clicking it the teacher can log in.
-- **Mobile:** name, mobile number, "Send OTP", then the 6-digit SMS code and the password twice. The account is created only after Twilio Verify approves the code.
+- **Email:** name, email, password twice. With `SMTP_*` set, a confirmation link is emailed first; without an email service the account is ready at once.
+- **Mobile:** with Twilio set: name, number, "Send OTP", then the SMS code and the password twice. Without Twilio (for now): name, number and password twice; the account is ready at once and the number is saved as *not verified*. Adding the `TWILIO_*` values switches the OTP step back on, no code change needed.
 - **Login:** email + password, or mobile + password. No code is asked for at login.
 - **College:** the college admin shares the sign-up link from *Manage college* (the join code is inside it), or teachers type the join code.
 

@@ -81,7 +81,6 @@
   <form method="post" action="{{ url_for('auth.register') }}" class="auth-form" data-once data-method-panel="email" {% if method != 'email' %}hidden{% endif %} novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     {% call college_field(errors if method == 'email' else {}) %}email{% endcall %}
-    {% if not channels.email %}<div class="auth-alert auth-alert-info">Sign-up by email isn't available right now. Please use your mobile number.</div>{% endif %}
     <div class="auth-field{% if errors.full_name and method == 'email' %} has-error{% endif %}">
       <label for="full_name">Full name</label>
       <input id="full_name" name="full_name" type="text" autocomplete="name" required value="{{ form.full_name }}" placeholder="e.g. Prof. Anil Kumar" />
@@ -90,19 +89,19 @@
     <div class="auth-field{% if errors.email %} has-error{% endif %}">
       <label for="email">Email address</label>
       <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required value="{{ form.email }}" placeholder="name@college.edu.in" />
-      <span class="auth-help">{% if errors.email %}{{ errors.email }}{% else %}We'll email you a link to confirm it's you.{% endif %}</span>
+      <span class="auth-help">{% if errors.email %}{{ errors.email }}{% elif channels.email_confirm %}We'll email you a link to confirm it's you.{% else %}You'll use this email to log in.{% endif %}</span>
     </div>
     {{ password_pair(errors if method == 'email' else {}) }}
-    <button type="submit" class="auth-btn" data-busy="Creating your account…" {% if not channels.email %}disabled{% endif %}>Create account</button>
+    <button type="submit" class="auth-btn" data-busy="Creating your account…">Create account</button>
   </form>
 
-  {# ---------- Option B: phone, step 1 ---------- #}
-  <form method="post" action="{{ url_for('auth.phone_send') }}" class="auth-form" data-once data-method-panel="phone" {% if method != 'phone' %}hidden{% endif %} novalidate>
+  {# ---------- Option B: mobile ----------
+     With Twilio set up: step 1 here sends an SMS code (Send OTP), step 2 is code + password.
+     Without Twilio: number + password, account created at once (number saved as not verified). #}
+  <form method="post" action="{{ url_for('auth.phone_send') if channels.phone else url_for('auth.phone_register') }}" class="auth-form" data-once data-method-panel="phone" {% if method != 'phone' %}hidden{% endif %} novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
     {% if channels.phone %}
     <ol class="auth-progress" aria-label="Progress"><li class="current">Your details</li><li>Code &amp; password</li></ol>
-    {% else %}
-    <div class="auth-alert auth-alert-info">Sign-up by mobile number isn't switched on yet. Please use your email address.</div>
     {% endif %}
     {% call college_field(errors if method == 'phone' else {}) %}phone{% endcall %}
     <div class="auth-field{% if errors.full_name and method == 'phone' %} has-error{% endif %}">
@@ -111,8 +110,13 @@
       {% if errors.full_name and method == 'phone' %}<span class="auth-help">{{ errors.full_name }}</span>{% endif %}
     </div>
     {{ phone_input(countries, form.country, form.phone, errors.phone, id_prefix="reg-") }}
-    <button type="submit" class="auth-btn" data-busy="Sending code…" {% if not channels.phone %}disabled{% endif %}>Send OTP</button>
+    {% if channels.phone %}
+    <button type="submit" class="auth-btn" data-busy="Sending code…">Send OTP</button>
     <p class="auth-fine">We'll text you a 6-digit code. Standard SMS rates may apply.</p>
+    {% else %}
+    {{ password_pair(errors if method == 'phone' else {}, p="m-") }}
+    <button type="submit" class="auth-btn" data-busy="Creating your account…">Create account</button>
+    {% endif %}
   </form>
 {% endif %}
 

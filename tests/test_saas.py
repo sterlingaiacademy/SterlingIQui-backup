@@ -549,6 +549,62 @@ class StayLoggedIn(Base):
         self.assertEqual(c.get("/api/me").status_code, 401)
 
 
+class NoProvidersYet(Base):
+    """Before Twilio / SMTP are set up: accounts are made with a password only."""
+
+    def setUp(self):
+        super().setUp()
+        self._cfg = {k: app.config.get(k) for k in ("TWILIO_AUTH_TOKEN",)}
+        app.config["TWILIO_AUTH_TOKEN"] = ""
+        from saas import mailer as m
+        self.m, self._mode = m, m.mode
+        m.mode = lambda: "console"
+
+    def tearDown(self):
+        app.config.update(self._cfg)
+        self.m.mode = self._mode
+        super().tearDown()
+
+    def test_mobile_signup_with_password_only(self):
+        c = app.test_client()
+        page = c.get("/register?method=phone").data
+        self.assertNotIn(b"Send OTP", page)
+        r = self.post(c, "/register/phone", {"full_name": "Ravi Menon", "country": "91", "phone": "98765 43210",
+                                             "join_code": self.a.join_code, "password": "Teach-ing-2026",
+                                             "confirm_password": "Teach-ing-2026"})
+        self.assertEqual(r.status_code, 302)
+        u = User.query.filter_by(phone="+919876543210").one()
+        self.assertFalse(u.phone_verified)          # honest: never marked verified without a real code
+        self.assertEqual(c.get("/api/me").json["college"], "Alpha College")
+        r = self.post(app.test_client(), "/login", {"method": "phone", "country": "91", "phone": "9876543210", "password": "Teach-ing-2026"})
+        self.assertEqual(r.status_code, 302)
+
+    def test_mobile_signup_checks_password_and_college(self):
+        r = self.post(app.test_client(), "/register/phone", {"full_name": "Ravi Menon", "country": "91", "phone": "98765 43210",
+                                                             "join_code": "NOPE-123", "password": "Teach-ing-2026",
+                                                             "confirm_password": "Other-pass-1"})
+        self.assertIn(b"couldn&#39;t find a college", r.data)
+        self.assertIn(b"don&#39;t match", r.data)
+        self.assertEqual(User.query.filter_by(phone="+919876543210").count(), 0)
+
+    def test_email_signup_ready_without_email_service(self):
+        c = app.test_client()
+        r = self.post(c, "/register", {"full_name": "Asha Rao", "email": "asha@alpha.test", "password": "Teach-ing-2026",
+                                       "confirm_password": "Teach-ing-2026", "join_code": self.a.join_code})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(c.get("/api/me").status_code, 200)
+        self.client_for("asha@alpha.test", "Teach-ing-2026")
+
+    def test_otp_comes_back_when_twilio_is_added(self):
+        app.config["TWILIO_AUTH_TOKEN"] = "test"
+        self.assertIn(b"Send OTP", app.test_client().get("/register?method=phone").data)
+        r = self.post(app.test_client(), "/register/phone", {"full_name": "Ravi Menon", "country": "91", "phone": "98765 43210",
+                                                             "join_code": self.a.join_code, "password": "Teach-ing-2026",
+                                                             "confirm_password": "Teach-ing-2026"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(User.query.filter_by(phone="+919876543210").count(), 0)  # no shortcut once SMS is on
+
+
 class EmailDelivery(Base):
     def test_production_without_smtp_refuses_email_signup(self):
         app.config.update(TESTING=False, APP_ENV="production", SMTP_HOST="")

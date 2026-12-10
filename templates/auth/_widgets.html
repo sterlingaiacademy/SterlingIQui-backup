@@ -26,15 +26,15 @@
 </div>
 {%- endmacro %}
 
-{% macro password_pair(errors, autofocus=False, label="Create a password") -%}
+{% macro password_pair(errors, autofocus=False, label="Create a password", p="") -%}
 <div class="auth-field{% if errors.password %} has-error{% endif %}">
-  <label for="password">{{ label }}</label>
+  <label for="{{ p }}password">{{ label }}</label>
   <div class="auth-password">
-    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" data-strength="pwChecks" {% if autofocus %}autofocus{% endif %} />
-    <button type="button" class="auth-show" data-toggle-password="password" aria-pressed="false" aria-label="Show password">Show</button>
+    <input id="{{ p }}password" name="password" type="password" autocomplete="new-password" required minlength="8" data-strength="{{ p }}pwChecks" {% if autofocus %}autofocus{% endif %} />
+    <button type="button" class="auth-show" data-toggle-password="{{ p }}password" aria-pressed="false" aria-label="Show password">Show</button>
   </div>
   <div class="auth-meter" aria-hidden="true"><span></span></div>
-  <ul class="auth-checks" id="pwChecks" aria-live="polite">
+  <ul class="auth-checks" id="{{ p }}pwChecks" aria-live="polite">
     <li data-rule="len">At least 8 characters</li>
     <li data-rule="mix">A letter and a number</li>
     <li data-rule="strong">Stronger: 12+ characters or a symbol</li>
@@ -42,10 +42,10 @@
   {% if errors.password %}<span class="auth-help">{{ errors.password }}</span>{% endif %}
 </div>
 <div class="auth-field{% if errors.confirm_password %} has-error{% endif %}">
-  <label for="confirm_password">Confirm password</label>
+  <label for="{{ p }}confirm_password">Confirm password</label>
   <div class="auth-password">
-    <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required data-match="password" />
-    <button type="button" class="auth-show" data-toggle-password="confirm_password" aria-pressed="false" aria-label="Show password">Show</button>
+    <input id="{{ p }}confirm_password" name="confirm_password" type="password" autocomplete="new-password" required data-match="{{ p }}password" />
+    <button type="button" class="auth-show" data-toggle-password="{{ p }}confirm_password" aria-pressed="false" aria-label="Show password">Show</button>
   </div>
   <span class="auth-help" data-match-hint>{% if errors.confirm_password %}{{ errors.confirm_password }}{% else %}Type the same password again.{% endif %}</span>
 </div>

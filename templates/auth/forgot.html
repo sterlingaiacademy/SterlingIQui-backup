@@ -47,7 +47,7 @@
 
   <form method="post" action="{{ url_for('auth.reset_phone_send') }}" class="auth-form" data-once data-method-panel="phone" {% if method != 'phone' %}hidden{% endif %} novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    {% if not channels.phone %}<div class="auth-alert auth-alert-info">Reset by SMS isn't switched on yet. Please use your email address.</div>{% endif %}
+    {% if not channels.phone %}<div class="auth-alert auth-alert-info">Reset by SMS code is coming soon. For now, please ask your college admin to help you get back in.</div>{% endif %}
     {{ phone_input(countries, form.country or countries[0].code, form.phone or '', errors.phone, autofocus=(method == 'phone'), id_prefix="fp-") }}
     <button type="submit" class="auth-btn" data-busy="Sending code…" {% if not channels.phone %}disabled{% endif %}>Send OTP</button>
     <p class="auth-fine">We'll text a 6-digit code to the number on your account.</p>

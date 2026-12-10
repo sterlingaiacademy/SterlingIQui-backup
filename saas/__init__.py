@@ -34,7 +34,7 @@ TOOL_IDS = ["classpack", "ppt", "platform", "cia", "evaluator", "feedback", "sim
 PUBLIC_ENDPOINTS = {
     "static", "auth.login", "auth.register", "auth.verify_email", "auth.resend_verification",
     "auth.forgot_password", "auth.reset_password", "auth.check_code", "healthz",
-    "auth.phone_send", "auth.phone_resend", "auth.phone_verify", "auth.phone_restart",
+    "auth.phone_register", "auth.phone_send", "auth.phone_resend", "auth.phone_verify", "auth.phone_restart",
     "auth.reset_phone_send", "auth.reset_phone_resend", "auth.reset_phone_verify",
 }
 

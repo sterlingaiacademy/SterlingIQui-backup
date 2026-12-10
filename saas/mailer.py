@@ -59,6 +59,16 @@ def can_send() -> bool:
     return mode() != "off"
 
 
+def confirms_email() -> bool:
+    """True when sign-up should wait for the emailed confirmation link.
+
+    Only when emails really go out (SMTP set up, or the test outbox). Without an email
+    service the link could never arrive, so new accounts are ready straight away.
+    Setting SMTP_* in .env switches confirmation back on, with no code change.
+    """
+    return mode() in ("smtp", "test")
+
+
 def send_email(to: str, subject: str, heading: str, body_lines: list[str], button_text: str, link: str, footer: str) -> bool:
     text, html = _layout(heading, body_lines, button_text, link, footer)
     cfg = current_app.config

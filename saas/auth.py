@@ -92,7 +92,8 @@ def _password_errors(password: str, confirm: str, email: str = "", name: str = "
 
 
 def _channels() -> dict:
-    return {"email": mailer.can_send(), "phone": sms.configured()}
+    # "phone" = SMS codes available. Without Twilio, mobile sign-up is number + password only.
+    return {"email": True, "phone": sms.configured(), "email_confirm": mailer.confirms_email()}
 
 
 # ---------------------------------------------------------------- login / logout
@@ -141,7 +142,7 @@ def login():
                 error = "This account has been switched off. Please contact your college admin."
             elif user.institution_id is not None and (user.institution is None or not user.institution.is_active):
                 error = "Your college's account is paused. Please contact your college admin or STERLING IQ support."
-            elif not user.is_verified:
+            elif user.email and not user.is_verified and mailer.confirms_email():
                 unverified_email = user.email
                 error = "Please confirm your email first. We sent you a link when you signed up."
             else:
@@ -236,8 +237,6 @@ def register():
     if rate_limited(f"register-ip:{client_ip()}", 10, 3600):
         errors["form"] = "Too many sign-ups from this network. Please try again in an hour."
     institution = invitation.institution if invitation else _college_from_request(errors)
-    if not invitation and not mailer.can_send():
-        errors["form"] = "Sign-up by email isn't available right now. Please sign up with your mobile number, or ask your college admin for an invitation."
     if len(form["full_name"]) < 2 or len(form["full_name"]) > 160:
         errors["full_name"] = "Please enter your full name."
     if not valid_email(form["email"]):
@@ -264,6 +263,15 @@ def register():
     if invitation:
         invitation.accepted_at = utcnow()
         audit("user.joined_by_invite", actor=user, target=user.email, detail=role_label(user.role))
+        db.session.commit()
+        _start_session(user, remember=False)
+        db.session.commit()
+        flash(f"Welcome to {institution.name}! Your account is ready.", "success")
+        return redirect(home_for(user))
+
+    if not mailer.confirms_email():
+        # No email service yet: the confirmation link could never arrive, so the account is ready now.
+        audit("user.registered", actor=user, target=user.email, detail="email (not confirmed: no email service)")
         db.session.commit()
         _start_session(user, remember=False)
         db.session.commit()
@@ -347,6 +355,52 @@ def _check(key: str, code: str) -> tuple[bool, str | None]:
 
 
 # ---------------------------------------------------------------- phone sign-up
+
+@bp.route("/register/phone", methods=["POST"])
+def phone_register():
+    """Mobile sign-up while SMS codes are not set up: name, number, password, confirm.
+
+    The number is saved but NOT marked verified (phone_verified_at stays empty).
+    Once Twilio is configured this route is closed and sign-up goes through the SMS code again.
+    """
+    if sms.configured():
+        return redirect(url_for("auth.register", method="phone"))
+    errors: dict[str, str] = {}
+    form = {"full_name": (request.form.get("full_name") or "").strip(),
+            "join_code": (request.form.get("join_code") or "").strip(),
+            "country": request.form.get("country") or phones.allowed_codes()[0],
+            "phone": (request.form.get("phone") or "").strip(), "email": ""}
+    if rate_limited(f"register-ip:{client_ip()}", 10, 3600):
+        errors["form"] = "Too many sign-ups from this network. Please try again in an hour."
+    institution = _college_from_request(errors)
+    if len(form["full_name"]) < 2 or len(form["full_name"]) > 160:
+        errors["full_name"] = "Please enter your full name."
+    e164, problem = phones.normalise(form["country"], form["phone"])
+    if problem:
+        errors["phone"] = problem
+    elif User.query.filter_by(phone=e164).first():
+        errors["phone"] = "An account with this mobile number already exists. Please log in."
+    password = request.form.get("password") or ""
+    problem = _password_errors(password, request.form.get("confirm_password") or "", "", form["full_name"])
+    if problem:
+        errors["confirm_password" if problem.startswith("The two") else "password"] = problem
+    if errors:
+        return _register_page(method="phone", errors=errors, form=form,
+                              college=institution if institution and institution.is_active else None,
+                              code_locked=request.form.get("code_locked") == "1" and institution is not None)
+
+    user = User(institution_id=institution.id, phone=e164, full_name=form["full_name"],
+                role="teacher", preferences={})
+    user.set_password(password)
+    db.session.add(user)
+    db.session.flush()
+    audit("user.registered", actor=user, target=phones.masked(e164), detail="phone (not verified: SMS not set up)")
+    db.session.commit()
+    _start_session(user, remember=False)
+    db.session.commit()
+    flash(f"Welcome to {institution.name}! Your account is ready.", "success")
+    return redirect(home_for(user))
+
 
 @bp.route("/register/phone/send", methods=["POST"])
 def phone_send():

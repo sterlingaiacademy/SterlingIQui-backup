@@ -20,14 +20,20 @@ from platform_core.exam_docx import build_exam_paper_docx
 from platform_core.xlsx_tables import build_tables_xlsx
 from platform_core.orchestrator import orchestrate
 from platform_core.pptx_exporter import build_pptx_bytes
-from platform_core.rag_store import add_document, clear_documents, list_documents
 from marks_register import build_register_xlsx
 from knowledge_base import TOPICS, find_best_topic, get_all_topics_grouped, get_topic_by_id
 from student_spotlights import STUDENT_SPOTLIGHTS
 
 load_dotenv()
 
+from flask_login import current_user  # noqa: E402
+
+from saas import init_saas  # noqa: E402
+from saas.permissions import KB_MANAGE, KB_UPLOAD, require_permission  # noqa: E402
+from saas.tenancy import kb_add, kb_clear, kb_documents  # noqa: E402
+
 app = Flask(__name__)
+init_saas(app)  # database, accounts, roles, college (tenant) isolation, login wall
 
 
 LEVEL_NOTES = {
@@ -99,11 +105,6 @@ def _format_library_response(topic: dict, level: str, related: list) -> dict:
 @app.route("/")
 def index():
     return render_template("dashboard.html")
-
-
-@app.route("/setup")
-def setup_page():
-    return render_template("setup.html")
 
 
 @app.route("/my-work")
@@ -197,28 +198,32 @@ def platform_page():
 
 
 @app.route("/api/platform/kb", methods=["GET", "POST"])
+@require_permission(KB_UPLOAD)
 def platform_kb():
+    # Documents belong to the logged-in user's college only (see saas/tenancy.py).
     if request.method == "GET":
-        return jsonify({"documents": list_documents()})
+        return jsonify({"documents": kb_documents()})
 
     uploaded = request.files.get("file")
     doc_type = (request.form.get("doc_type") or "reference").strip()
     if not uploaded or not uploaded.filename:
         return jsonify({"error": "No file uploaded."}), 400
 
-    filename = uploaded.filename
+    filename = os.path.basename(uploaded.filename)
     is_pdf = filename.lower().endswith(".pdf")
     try:
-        add_document(filename, doc_type, uploaded.read(), is_pdf=is_pdf)
-        return jsonify({"documents": list_documents()})
+        kb_add(filename, doc_type, uploaded.read(), is_pdf=is_pdf)
+        return jsonify({"documents": kb_documents()})
     except Exception as exc:
         return jsonify({"error": str(exc)}), 400
 
 
 @app.route("/api/platform/kb/clear", methods=["POST"])
+@require_permission(KB_UPLOAD)
 def platform_kb_clear():
-    clear_documents()
-    return jsonify({"documents": []})
+    # Teachers remove their own uploads; college admins clear the whole college's documents.
+    kb_clear(all_of_college=current_user.has_permission(KB_MANAGE))
+    return jsonify({"documents": kb_documents()})
 
 
 @app.route("/api/platform/run", methods=["POST"])
@@ -551,6 +556,13 @@ def application_detail():
 
 
 if __name__ == "__main__":
+    # Bring the database up to date (creates it on first run). In production run
+    # `flask --app app db upgrade` as a deploy step instead.
+    if os.getenv("AUTO_MIGRATE", "true").lower() == "true":
+        from flask_migrate import upgrade
+
+        with app.app_context():
+            upgrade()
     port = int(os.getenv("PORT", "5000"))
     debug = os.getenv("FLASK_DEBUG", "true").lower() == "true"
     app.run(host="127.0.0.1", port=port, debug=debug)

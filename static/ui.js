@@ -2,8 +2,31 @@
    1. a slow, low-opacity ambient background of flowing curves and floating nodes
    2. a "← Home" back link above each tool's title
    3. an "AI is working" panel with steps and a timer while a tool generates
-   It only reads the page; no tool's own JavaScript depends on it. */
+   It only reads the page; no tool's own JavaScript depends on it.
+   It also adds the account's CSRF token to every same-site request that changes
+   data, and sends the teacher to the login page if their session has ended. */
 (function () {
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    init = init || {};
+    const method = String(init.method || (input && input.method) || "GET").toUpperCase();
+    const url = new URL(typeof input === "string" ? input : input.url, window.location.href);
+    const sameOrigin = url.origin === window.location.origin;
+    if (sameOrigin && method !== "GET" && method !== "HEAD") {
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      const headers = new Headers(init.headers || (input && input.headers) || {});
+      if (meta && !headers.has("X-CSRF-Token")) headers.set("X-CSRF-Token", meta.content);
+      init = Object.assign({}, init, { headers });
+    }
+    return nativeFetch(input, init).then((resp) => {
+      if (sameOrigin && resp.status === 401 && url.pathname.startsWith("/api/")) {
+        const next = window.location.pathname + window.location.search;
+        window.location.href = "/login?next=" + encodeURIComponent(next);
+      }
+      return resp;
+    });
+  };
+
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- 1. Ambient background ---------- */
@@ -82,7 +105,7 @@
 
   /* ---------- 2. Back link above the page title ---------- */
   function addBackLink() {
-    if (location.pathname === "/" || document.getElementById("ambientCanvas")) return; // home, Math in Business
+    if (location.pathname === "/" || document.getElementById("ambientCanvas") || document.body.classList.contains("auth-body")) return; // home, Math in Business
     const kicker = document.querySelector('[class$="-kicker"]');
     const anchor = kicker || document.querySelector(".mw-head, .setup-eyebrow");
     if (!anchor || document.querySelector(".page-crumb")) return;

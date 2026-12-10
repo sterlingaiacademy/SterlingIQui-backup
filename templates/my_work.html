@@ -61,6 +61,13 @@
       </div>
     </section>
 
+    <div class="adm-flash adm-flash-info mw-import" id="mwImport" hidden>
+      <strong id="mwImportText"></strong>
+      <span style="display:block;margin:4px 0 10px;font-weight:400">They were saved in this browser before you had an account. Add them to your account so they open on any computer, or remove them from this browser.</span>
+      <button class="adm-btn adm-btn-sm" type="button" id="mwImportYes">Add to my account</button>
+      <button class="adm-btn adm-btn-ghost adm-btn-sm" type="button" id="mwImportNo">Remove from this browser</button>
+    </div>
+
     <div class="mw-tools" id="mwTools" hidden>
       <label class="visually-hidden" for="mwSearch">Search my work</label>
       <input class="mw-search" id="mwSearch" type="search" placeholder="Search by title, subject or student…" autocomplete="off" />
@@ -69,7 +76,7 @@
 
     <div class="mw-list" id="mwList" aria-live="polite"></div>
 
-    <p class="mw-note">Saved only in this browser on this computer. Clearing your browser data removes it. The latest 300 items are kept.</p>
+    <p class="mw-note">Saved to your account, so it opens on any computer you log in from. Only you can see your work. The latest 1,000 items are kept.</p>
   </main>
 
   <script>
@@ -169,11 +176,39 @@
 
       searchEl.addEventListener("input", renderList);
 
-      H.list()
-        .then((all) => { items = all; renderChips(); renderList(); })
-        .catch(() => {
-          listEl.innerHTML = `<div class="mw-empty"><h2>Can't open saved work</h2><p>This browser is blocking storage (for example a private window). Saved work needs a normal browser window.</p></div>`;
-        });
+      function load() {
+        return H.list()
+          .then((all) => { items = all; renderChips(); renderList(); })
+          .catch(() => {
+            listEl.innerHTML = `<div class="mw-empty"><h2>Can't load your saved work</h2><p>Please check your internet connection and refresh the page.</p></div>`;
+          });
+      }
+      load();
+
+      // One-time import of work saved in this browser before accounts existed.
+      const importBox = document.getElementById("mwImport");
+      H.legacyItems().then((old) => {
+        if (!old.length) return;
+        document.getElementById("mwImportText").textContent = `We found ${old.length} older item${old.length === 1 ? "" : "s"} on this computer.`;
+        importBox.hidden = false;
+      });
+      document.getElementById("mwImportYes").addEventListener("click", async (e) => {
+        e.target.disabled = true; e.target.textContent = "Adding…";
+        try {
+          const n = await H.importLegacy();
+          importBox.className = "adm-flash adm-flash-success";
+          importBox.textContent = `Added ${n} item${n === 1 ? "" : "s"} to your account.`;
+          load();
+        } catch (err) {
+          e.target.disabled = false; e.target.textContent = "Add to my account";
+          alert("Couldn't add them right now. Please try again.");
+        }
+      });
+      document.getElementById("mwImportNo").addEventListener("click", async () => {
+        if (!confirm("Remove these older items from this browser? This can't be undone.")) return;
+        await H.discardLegacy();
+        importBox.hidden = true;
+      });
     })();
   </script>
 </body>

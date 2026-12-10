@@ -1,0 +1,23 @@
+{% extends "auth/_base.html" %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+{% if sent %}
+  <div class="auth-icon" aria-hidden="true">✉</div>
+  <h1 class="auth-title">Check your email</h1>
+  <p class="auth-sub">If <strong>{{ email }}</strong> has a STERLING IQ account, we've sent a link to choose a new password. It works for 1 hour.</p>
+  <p class="auth-note">Nothing arrived after a few minutes? Check your spam folder, or try again.</p>
+  <p class="auth-switch"><a href="{{ url_for('auth.login') }}">Back to log in</a></p>
+{% else %}
+  <h1 class="auth-title">Forgot your password?</h1>
+  <p class="auth-sub">Enter your email and we'll send you a link to choose a new one.</p>
+  <form method="post" action="{{ url_for('auth.forgot_password') }}" class="auth-form" data-once novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="auth-field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required autofocus placeholder="name@college.edu.in" />
+    </div>
+    <button type="submit" class="auth-btn" data-busy="Sending…">Send reset link</button>
+  </form>
+  <p class="auth-switch">Remembered it? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% endif %}
+{% endblock %}

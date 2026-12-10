@@ -52,16 +52,55 @@
       </div>
     {% endfor %}
     <a class="site-menu-link{% if active == 'mywork' %} is-active{% endif %}" href="/my-work"{% if active == 'mywork' %} aria-current="page"{% endif %}>My Work</a>
-    <a class="site-menu-link site-setup-link{% if active == 'setup' %} is-active{% endif %}" href="/setup" title="College name, department, programmes and which tools to show"{% if active == 'setup' %} aria-current="page"{% endif %}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      <span>Setup</span>
-    </a>
   </nav>
 
+  {% set acct = sterling_account() %}
   <div class="site-page-actions">{% if caller %}{{ caller() }}{% endif %}</div>
+  {% if acct %}
+  <div class="site-group site-account" data-site-group>
+    <button class="site-menu-link site-group-btn site-account-btn{% if active in ('setup', 'admin', 'platform-admin') %} is-active{% endif %}" type="button" aria-expanded="false" aria-controls="site-menu-account" aria-label="Your account: {{ acct.name }}">
+      <span class="site-avatar" aria-hidden="true">{{ (acct.firstName or acct.name)[:1] | upper }}</span>
+      <span class="site-account-name">{{ acct.firstName }}</span>
+      <svg class="site-caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="site-dropdown" id="site-menu-account" hidden>
+      <div class="site-account-head">
+        <strong>{{ acct.name }}</strong>
+        <span>{{ acct.email }}</span>
+        <span>{{ acct.college }}</span>
+        <em class="site-role-pill">{{ acct.roleLabel }}</em>
+      </div>
+      <a class="site-dropdown-item{% if active == 'setup' %} is-active{% endif %}" href="/setup"><span class="site-dropdown-title">My settings</span><span class="site-dropdown-desc">Name, department, default programme</span></a>
+      {% if acct.canManageCollege %}
+      <a class="site-dropdown-item{% if active == 'admin' %} is-active{% endif %}" href="/admin/"><span class="site-dropdown-title">Manage college</span><span class="site-dropdown-desc">Teachers, join code, programmes, subjects</span></a>
+      {% endif %}
+      {% if acct.isPlatformAdmin %}
+      <a class="site-dropdown-item{% if active == 'platform-admin' %} is-active{% endif %}" href="/platform-admin/"><span class="site-dropdown-title">Platform admin</span><span class="site-dropdown-desc">All colleges on STERLING IQ</span></a>
+      {% endif %}
+      <form method="post" action="/logout" class="site-logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="site-dropdown-item"><span class="site-dropdown-title">Log out</span></button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
 </header>
+{% if active not in ('setup', 'admin', 'platform-admin') %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="site-flash-wrap">
+      {% for category, message in messages %}
+        <div class="adm-flash adm-flash-{{ category if category in ('error', 'success') else 'info' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+{% endif %}
+<meta name="csrf-token" content="{{ csrf_token() }}" />
+<script>window.STERLING_ACCOUNT = {{ acct | tojson }};</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='site_nav.css') }}" />
 <link rel="stylesheet" href="{{ url_for('static', filename='design.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}" />
 <script src="{{ url_for('static', filename='ui.js') }}"></script>
 <script src="{{ url_for('static', filename='site_nav.js') }}" defer></script>
 <script src="{{ url_for('static', filename='profile.js') }}"></script>

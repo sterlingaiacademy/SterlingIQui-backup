@@ -9,3 +9,6 @@ __pycache__/
 .backup-*/
 *.pptx
 .claude/
+
+# Local database and generated secret key (dev)
+instance/

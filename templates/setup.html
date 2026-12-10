@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>College Setup — STERLING IQ</title>
+  <title>My settings — STERLING IQ</title>
   <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -48,150 +48,82 @@
 <body>
   {{ site_nav("setup") }}
   <main class="setup" id="main">
-    <p class="setup-eyebrow">One-time setup · about 1 minute</p>
-    <h1 class="setup-title">Set up for your college</h1>
-    <p class="setup-sub">Fill this in once. Every tool will then use your college name, department and programmes automatically, so you never type them again. You can change it any time.</p>
+    <p class="setup-eyebrow">Your account</p>
+    <h1 class="setup-title">My settings</h1>
+    <p class="setup-sub">Every tool uses these details automatically, so you never type them again.</p>
 
-    <form id="setupForm" autocomplete="off">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="adm-flash adm-flash-{{ category if category in ('error', 'success') else 'info' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('account.settings') }}" autocomplete="off" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
       <section class="setup-card">
-        <h2>Your college</h2>
-        <p class="hint">Shown on question papers, Word files and the home page.</p>
-        <div class="field">
-          <label for="pCollege">College or institution name</label>
-          <input type="text" id="pCollege" placeholder="e.g. Greenfield Institute of Management Studies" />
-        </div>
+        <h2>About you</h2>
+        <p class="hint">Your name appears on the home page greeting. Your department appears on question papers and Word files.</p>
         <div class="two">
           <div class="field">
-            <label for="pDept">Department</label>
-            <input type="text" id="pDept" placeholder="e.g. Department of Commerce" />
+            <label for="pTeacher">Full name</label>
+            <input type="text" id="pTeacher" name="full_name" value="{{ request.form.full_name or user.full_name }}" required />
+            {% if errors.full_name %}<span class="help" style="color:var(--danger)">{{ errors.full_name }}</span>{% endif %}
           </div>
           <div class="field">
-            <label for="pTeacher">Your name <span style="font-weight:400;color:var(--ink-muted);">(optional)</span></label>
-            <input type="text" id="pTeacher" placeholder="e.g. Prof. Anil Kumar" />
-            <span class="help">Used only to greet you on the home page.</span>
+            <label for="pDept">Department</label>
+            <select id="pDept" name="department_id">
+              <option value="">{{ 'Not set' if departments else 'No departments added yet' }}</option>
+              {% for d in departments %}<option value="{{ d.id }}" {% if user.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+            </select>
+            <span class="help">{% if errors.department_id %}{{ errors.department_id }}{% else %}The list is managed by your college admin.{% endif %}</span>
           </div>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>Email</label>
+          <p style="margin:0;font:400 16px/1.4 var(--font-sans);color:var(--ink-soft)">{{ user.email }} · <a href="{{ url_for('auth.change_password') }}" style="color:var(--navy);font-weight:600">Change password</a></p>
         </div>
       </section>
 
       <section class="setup-card">
-        <h2>Programmes you teach</h2>
-        <p class="hint">These appear in the "Programme" lists in every tool, so the AI pitches content at the right level.</p>
+        <h2>How the tools start</h2>
+        <p class="hint">Chosen automatically each time you open a tool. You can still change them inside the tool.</p>
         <div class="two">
           <div class="field">
-            <label for="pProgrammes">One programme per line</label>
-            <textarea id="pProgrammes" placeholder="MBA&#10;BBA&#10;B.Com&#10;BCA"></textarea>
-            <span class="help">Add, remove or rename freely, e.g. "B.Sc Computer Science" or "M.Com".</span>
+            <label for="pDefault">Programme you teach most</label>
+            <select id="pDefault" name="default_programme">
+              {% for p in programmes %}<option value="{{ p }}" {% if p == account.defaultProgramme %}selected{% endif %}>{{ p }}</option>{% endfor %}
+            </select>
           </div>
           <div>
-            <div class="field">
-              <label for="pDefault">Programme you teach most</label>
-              <select id="pDefault"></select>
-              <span class="help">Chosen automatically when you open a tool.</span>
-            </div>
-            <label class="check" for="pIndian">
-              <input type="checkbox" id="pIndian" />
+            <label class="check" for="pIndian" style="margin-top:28px">
+              <input type="checkbox" id="pIndian" name="indian" {% if account.indian %}checked{% endif %} />
               <div><strong>Use Indian examples and ₹</strong><span>Indian companies, lakh and crore. Turn off for global examples.</span></div>
             </label>
           </div>
         </div>
       </section>
 
-      <section class="setup-card">
-        <h2>Tools to show</h2>
-        <p class="hint">Untick tools your college does not need. They disappear from the menu and home page (you can turn them back on here).</p>
-        <div class="tool-checks" id="toolChecks"></div>
-      </section>
-
-      <div class="setup-actions">
-        <button class="btn-primary" type="submit">Save setup</button>
-        <button class="btn-ghost" type="button" id="demoBtn" title="Fills in a sample college, for presentations">Use demo college</button>
-        <span class="saved-msg" id="savedMsg" role="status" aria-live="polite"></span>
+      <div class="setup-actions" style="margin-bottom:26px">
+        <button class="btn-primary" type="submit">Save my settings</button>
       </div>
     </form>
+
+    <section class="setup-card">
+      <h2>Your college</h2>
+      <p class="hint">{% if account.canManageCollege %}You're an admin: change these on the <a href="/admin/?tab=settings" style="color:var(--navy);font-weight:600">Manage college</a> page.{% else %}Set by your college admin for everyone in {{ account.college }}.{% endif %}</p>
+      <div class="two">
+        <div class="field"><label>College</label><p style="margin:0;font:400 16px/1.5 var(--font-sans)">{{ account.college }}</p></div>
+        <div class="field"><label>Your role</label><p style="margin:0;font:400 16px/1.5 var(--font-sans)">{{ account.roleLabel }}</p></div>
+      </div>
+      <div class="field"><label>Programmes</label><p style="margin:0;font:400 16px/1.5 var(--font-sans);color:var(--ink-soft)">{{ programmes | join(' · ') }}</p></div>
+      {% if account.subjects %}
+      <div class="field" style="margin-bottom:0"><label>Subjects you teach</label>
+        <ul style="margin:0;padding-left:20px;font:400 16px/1.6 var(--font-sans);color:var(--ink-soft)">
+          {% for s in account.subjects %}<li>{{ s.name }}{% if s.code %} ({{ s.code }}){% endif %} · {{ s.programme }}{% if s.semester %}, semester {{ s.semester }}{% endif %}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </section>
   </main>
-
-  <script>
-    (function () {
-      const P = window.SterlingProfile;
-      const $ = (id) => document.getElementById(id);
-      const toolChecks = $("toolChecks");
-
-      toolChecks.innerHTML = P.TOOLS.map((t) => `
-        <label class="check" for="tool-${t.id}">
-          <input type="checkbox" id="tool-${t.id}" data-tool-id="${t.id}" />
-          <div><strong>${t.name}</strong><span>${t.desc}</span></div>
-        </label>`).join("");
-
-      function programmesFromText() {
-        const seen = new Set();
-        return $("pProgrammes").value.split("\n").map((s) => s.trim()).filter((s) => {
-          if (!s || seen.has(s.toLowerCase())) return false;
-          seen.add(s.toLowerCase());
-          return true;
-        }).slice(0, 40);
-      }
-
-      function refreshDefault(selected) {
-        const list = programmesFromText();
-        const sel = $("pDefault");
-        const keep = selected || sel.value;
-        sel.innerHTML = list.map((p) => `<option></option>`).join("");
-        Array.from(sel.options).forEach((o, i) => { o.value = list[i]; o.textContent = list[i]; });
-        sel.value = list.includes(keep) ? keep : list[0] || "";
-      }
-
-      function load(p) {
-        $("pCollege").value = p.college || "";
-        $("pDept").value = p.department || "";
-        $("pTeacher").value = p.teacher || "";
-        $("pProgrammes").value = (p.programmes || []).join("\n");
-        $("pIndian").checked = p.indian !== false;
-        refreshDefault(p.defaultProgramme);
-        toolChecks.querySelectorAll("[data-tool-id]").forEach((cb) => {
-          cb.checked = !(p.hiddenTools || []).includes(cb.dataset.toolId);
-        });
-      }
-
-      $("pProgrammes").addEventListener("input", () => refreshDefault());
-      load(P.get());
-
-      $("demoBtn").addEventListener("click", () => {
-        load(P.DEMO);
-        $("savedMsg").textContent = "Demo college filled in. Click Save setup to use it.";
-      });
-
-      $("setupForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const programmes = programmesFromText();
-        if (!programmes.length) {
-          $("savedMsg").textContent = "";
-          alert("Please add at least one programme.");
-          $("pProgrammes").focus();
-          return;
-        }
-        const hidden = Array.from(toolChecks.querySelectorAll("[data-tool-id]")).filter((cb) => !cb.checked).map((cb) => cb.dataset.toolId);
-        if (hidden.length === P.TOOLS.length) {
-          alert("Please keep at least one tool switched on.");
-          return;
-        }
-        const ok = P.save({
-          college: $("pCollege").value.trim(),
-          department: $("pDept").value.trim(),
-          teacher: $("pTeacher").value.trim(),
-          programmes,
-          defaultProgramme: $("pDefault").value,
-          indian: $("pIndian").checked,
-          hiddenTools: hidden,
-        });
-        if (!ok) {
-          alert("This browser is blocking saved settings (private mode?). The setup could not be saved.");
-          return;
-        }
-        P.applyToolVisibility();
-        $("savedMsg").textContent = "Saved. Taking you to the home page…";
-        setTimeout(() => { window.location.href = "/"; }, 900);
-      });
-    })();
-  </script>
 </body>
 </html>

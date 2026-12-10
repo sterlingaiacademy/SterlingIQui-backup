@@ -1,4 +1,48 @@
-# BizMath Mentor — Real-World Business Math Chatbot
+# STERLING IQ — AI teaching tools for colleges (multi-college SaaS)
+
+Question papers, class packs, slides, answer-sheet marking, feedback and classroom tools for faculty, with **accounts, roles and a private workspace for each college**. The architecture and the reasons behind it are in [docs/SAAS_ARCHITECTURE.md](docs/SAAS_ARCHITECTURE.md).
+
+## Run it locally
+
+```bash
+python -m venv .venv-mac && source .venv-mac/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # add OPENAI_API_KEY; everything else can stay empty locally
+flask --app app db upgrade    # creates instance/sterling.db (python app.py also does this)
+flask --app app create-superadmin   # your company's first platform admin (asks for a password)
+flask --app app seed-demo     # optional: a demo college with an admin and a teacher
+python app.py                 # http://127.0.0.1:5000
+```
+
+Without `SMTP_HOST`, confirmation, reset and invite emails are **printed in the terminal running the app**. Copy the link from there.
+
+## Who does what
+
+| Role | How they get an account | What they can do |
+|---|---|---|
+| Super Admin (your team) | `flask --app app create-superadmin` | `/platform-admin/`: create colleges, invite college admins, pause or reactivate colleges |
+| College Admin | Invitation link from a Super Admin or another college admin | `/admin/`: teachers, join code, email domains, departments, programmes, subjects, tools shown, activity log |
+| Teacher | Sign up at `/register` with the college join code (and confirm the email), or use a personal invite link | All teaching tools; their own My Work; syllabus uploads for their college |
+
+Add a college from the command line: `flask --app app create-college "College Name" admin@college.edu`.
+
+## Test
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+29 automated tests cover the login wall, CSRF, registration, verification, password reset, rate limiting, roles, and isolation between colleges: saved work, syllabus documents, admin actions and programme lists.
+
+## Production checklist
+
+- Set `APP_ENV=production`, a random `SECRET_KEY`, `DATABASE_URL=postgresql://…` (`pip install "psycopg[binary]"`), `APP_BASE_URL`, `SESSION_COOKIE_SECURE=true`, and the `SMTP_*` settings.
+- Run `flask --app app db upgrade` on each deploy. Serve with a WSGI server, for example `gunicorn -w 4 app:app`, behind HTTPS, and set `TRUST_PROXY=true` behind a proxy.
+- Rate limits are kept in memory per process. With several servers, move them to Redis.
+
+---
+
+## Original Math-in-Business module
 
 A Python (Flask) hybrid chatbot built for **Business & Management degree teachers and students** (BBA / BCom / MBA). When a student types any mathematics topic, the chatbot explains where it is used in real-life business, provides concrete corporate applications, a worked numerical mini case study, career roles, and a faculty classroom discussion prompt.
 

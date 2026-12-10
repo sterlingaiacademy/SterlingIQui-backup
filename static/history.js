@@ -1,5 +1,9 @@
-/* My Work: saves each finished output in this browser (IndexedDB) so a teacher
-   can reopen it after a refresh or on another day. Nothing leaves the computer.
+/* My Work: saves each finished output to the teacher's account on the server
+   (private to them, inside their college), so it opens on any computer.
+
+   Before accounts existed, items were kept in this browser (IndexedDB). Those
+   are no longer used directly: My Work offers a one-time "add them to my
+   account" import (legacyItems / importLegacy / discardLegacy).
 
    Each tool calls SterlingHistory.save({ id, tool, title, summary, state })
    after a reply; the same id is reused until the teacher starts something new,
@@ -7,7 +11,6 @@
 (function () {
   const DB_NAME = "sterling-my-work";
   const STORE = "items";
-  const MAX_ITEMS = 300;
 
   const TOOLS = {
     ppt: { label: "Slides & Teaching Script", url: "/ppt-builder" },
@@ -52,18 +55,55 @@
     return `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   }
 
+  /* ----- old browser-only storage (read once for the import) ----- */
+  function legacyItems() {
+    if (!window.indexedDB) return Promise.resolve([]);
+    return run("readonly", (s) => s.getAll()).then((items) => items || []).catch(() => []);
+  }
+
+  function discardLegacy() {
+    return run("readwrite", (s) => s.clear()).catch(() => {});
+  }
+
+  async function importLegacy() {
+    const items = await legacyItems();
+    if (!items.length) return 0;
+    let imported = 0;
+    for (let i = 0; i < items.length; i += 50) {
+      const resp = await api("/api/work/import", { method: "POST", body: JSON.stringify({ items: items.slice(i, i + 50) }) });
+      imported += resp.imported || 0;
+    }
+    await discardLegacy();
+    return imported;
+  }
+
+  /* ----- account storage on the server ----- */
+  async function api(url, opts = {}) {
+    const resp = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, opts));
+    let data = {};
+    try { data = await resp.json(); } catch (_) {}
+    if (!resp.ok) {
+      const err = new Error(data.error || `Request failed (${resp.status})`);
+      err.status = resp.status;
+      throw err;
+    }
+    return data;
+  }
+
   function list() {
-    return run("readonly", (s) => s.getAll()).then((items) =>
-      (items || []).sort((a, b) => b.updatedAt - a.updatedAt)
-    );
+    return api("/api/work").then((d) => d.items || []);
   }
 
   function get(id) {
-    return run("readonly", (s) => s.get(id));
+    if (!id) return Promise.resolve(undefined);
+    return api(`/api/work/${encodeURIComponent(id)}`).catch((err) => {
+      if (err.status === 404) return undefined;
+      throw err;
+    });
   }
 
   function remove(id) {
-    return run("readwrite", (s) => s.delete(id));
+    return api(`/api/work/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
   function plainSummary(text, max = 180) {
@@ -76,33 +116,20 @@
     return flat.length > max ? `${flat.slice(0, max - 1).trim()}…` : flat;
   }
 
-  async function prune() {
-    const items = await list();
-    if (items.length <= MAX_ITEMS) return;
-    const extra = items.slice(MAX_ITEMS);
-    await run("readwrite", (s) => extra.forEach((it) => s.delete(it.id)));
-  }
-
   async function save(entry) {
     const id = entry.id || newId();
-    let existing = null;
-    try {
-      existing = await get(id);
-    } catch (_) {}
-    const now = Date.now();
-    const item = {
-      id,
-      tool: entry.tool,
-      title: (entry.title || "Untitled").slice(0, 160),
-      summary: plainSummary(entry.summary || ""),
-      state: entry.state || {},
-      createdAt: existing ? existing.createdAt : now,
-      updatedAt: now,
-    };
-    await run("readwrite", (s) => s.put(item));
-    prune().catch(() => {});
-    if (!entry.quiet) showToast(existing ? "Updated in My Work" : "Saved to My Work");
-    return id;
+    const resp = await api("/api/work", {
+      method: "POST",
+      body: JSON.stringify({
+        id,
+        tool: entry.tool,
+        title: (entry.title || "Untitled").slice(0, 160),
+        summary: plainSummary(entry.summary || ""),
+        state: entry.state || {},
+      }),
+    });
+    if (!entry.quiet) showToast(resp.created ? "Saved to My Work" : "Updated in My Work");
+    return resp.id || id;
   }
 
   /* Save without ever breaking the tool if storage is full or blocked. */
@@ -204,6 +231,9 @@
     get,
     remove,
     save: saveQuietly,
+    legacyItems,
+    importLegacy,
+    discardLegacy,
     openIdFromUrl,
     clearOpenParam,
     captureFields,

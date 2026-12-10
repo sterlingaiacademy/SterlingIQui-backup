@@ -1,7 +1,12 @@
 /*
- * College setup ("profile"), saved in this browser.
+ * College setup ("profile").
  * Every tool reads it to fill in the college, department and programme list,
  * and to hide tools a college does not use.
+ *
+ * When logged in (always, now that accounts exist) the profile comes from the
+ * server: the college and its programmes / hidden tools are set by the college
+ * admin, the name / department / default programme by the teacher in My settings.
+ * window.STERLING_ACCOUNT is written into every page by templates/_site_nav.html.
  *
  *   SterlingProfile.get()                 -> profile object (with defaults)
  *   SterlingProfile.save(profile)
@@ -49,7 +54,22 @@
     };
   }
 
+  function fromAccount(a) {
+    var p = defaults();
+    p.teacher = a.name || "";
+    p.college = a.college || "";
+    p.department = a.department || "";
+    p.programmes = Array.isArray(a.programmes) && a.programmes.length ? a.programmes.slice() : DEFAULT_PROGRAMMES.slice();
+    p.defaultProgramme = a.defaultProgramme || p.programmes[0];
+    p.indian = a.indian !== false;
+    p.hiddenTools = Array.isArray(a.hiddenTools) ? a.hiddenTools.slice() : [];
+    p.subjects = Array.isArray(a.subjects) ? a.subjects.slice() : [];
+    p.saved = true;
+    return p;
+  }
+
   function get() {
+    if (window.STERLING_ACCOUNT) return fromAccount(window.STERLING_ACCOUNT);
     var p = defaults();
     try {
       var raw = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -64,6 +84,7 @@
   }
 
   function save(p) {
+    if (window.STERLING_ACCOUNT) return false; // settings are saved on the My settings page
     var clean = get();
     Object.keys(clean).forEach(function (k) { if (p[k] !== undefined) clean[k] = p[k]; });
     clean.saved = true;

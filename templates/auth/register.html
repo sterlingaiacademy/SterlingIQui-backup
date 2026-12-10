@@ -1,0 +1,99 @@
+{% extends "auth/_base.html" %}
+{% block title %}Create your account{% endblock %}
+{% block content %}
+{% if invitation %}
+  <p class="auth-kicker-sm">Invitation</p>
+  <h1 class="auth-title">Join {{ invitation.institution.name }}</h1>
+  <p class="auth-sub">You've been invited as a <strong>{{ invite_role|lower }}</strong>. Choose a password to finish. It takes under a minute.</p>
+{% else %}
+  <h1 class="auth-title">Create your account</h1>
+  <p class="auth-sub">Three quick details and your college's join code. It takes under a minute.</p>
+{% endif %}
+
+{% if errors.form %}<div class="auth-alert auth-alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+{% if errors and not errors.form %}<div class="auth-alert auth-alert-error" role="alert">Please fix the highlighted {{ 'item' if errors|length == 1 else 'items' }} below.</div>{% endif %}
+
+<form method="post" action="{{ url_for('auth.register') }}" class="auth-form" data-once novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  {% if invitation %}<input type="hidden" name="invite" value="{{ invite_token }}" />{% endif %}
+
+  {% if not invitation %}
+  <div class="auth-field{% if errors.join_code %} has-error{% endif %}">
+    <label for="join_code">College join code</label>
+    <input id="join_code" name="join_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required value="{{ form.join_code }}" placeholder="e.g. GRN-7K2QX4" {% if not form.join_code %}autofocus{% endif %} aria-describedby="codeHint" />
+    <span class="auth-help" id="codeHint" aria-live="polite">{% if errors.join_code %}{{ errors.join_code }}{% else %}Ask your college admin or HOD for this code.{% endif %}</span>
+  </div>
+  {% endif %}
+
+  <div class="auth-field{% if errors.full_name %} has-error{% endif %}">
+    <label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" type="text" autocomplete="name" required value="{{ form.full_name }}" placeholder="e.g. Prof. Anil Kumar" {% if invitation %}autofocus{% endif %} />
+    {% if errors.full_name %}<span class="auth-help">{{ errors.full_name }}</span>{% endif %}
+  </div>
+
+  <div class="auth-field{% if errors.email %} has-error{% endif %}">
+    <label for="email">Email</label>
+    {% if invitation %}
+      <input id="email" type="email" value="{{ form.email }}" disabled />
+      <span class="auth-help auth-help-ok">✓ Confirmed by your invitation</span>
+    {% else %}
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required value="{{ form.email }}" placeholder="name@college.edu.in" />
+      <span class="auth-help" id="emailHint">{% if errors.email %}{{ errors.email }}{% else %}We'll send a link to confirm it's you.{% endif %}</span>
+    {% endif %}
+  </div>
+
+  <div class="auth-field{% if errors.password %} has-error{% endif %}">
+    <label for="password">Choose a password</label>
+    <div class="auth-password">
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="pwHint" />
+      <button type="button" class="auth-show" data-toggle-password="password" aria-pressed="false" aria-label="Show password">Show</button>
+    </div>
+    <div class="auth-meter" aria-hidden="true"><span id="pwMeter"></span></div>
+    <span class="auth-help" id="pwHint">{% if errors.password %}{{ errors.password }}{% else %}At least 8 characters, with a letter and a number.{% endif %}</span>
+  </div>
+
+  <button type="submit" class="auth-btn" data-busy="Creating your account…">{{ 'Join ' ~ invitation.institution.name if invitation else 'Create account' }}</button>
+  <p class="auth-fine">Your account belongs to your college. Only you can see the work you save.</p>
+</form>
+
+<p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var pw = document.getElementById("password"), meter = document.getElementById("pwMeter");
+    pw.addEventListener("input", function () {
+      var v = pw.value, score = 0;
+      if (v.length >= 8) score++;
+      if (v.length >= 12) score++;
+      if (/[A-Za-z]/.test(v) && /\d/.test(v)) score++;
+      if (/[^A-Za-z0-9]/.test(v) || /[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+      meter.style.width = (v ? Math.max(score, 1) * 25 : 0) + "%";
+      meter.className = score <= 1 ? "weak" : score === 2 ? "ok" : "strong";
+    });
+
+    var code = document.getElementById("join_code");
+    if (!code) return;
+    var hint = document.getElementById("codeHint"), timer = null, field = code.closest(".auth-field");
+    var original = hint.textContent;
+    function check() {
+      var v = code.value.trim();
+      if (v.length < 6) { hint.textContent = original; field.classList.remove("is-ok"); return; }
+      fetch("{{ url_for('auth.check_code') }}?code=" + encodeURIComponent(v))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.ok) {
+            field.classList.add("is-ok"); field.classList.remove("has-error");
+            hint.textContent = "✓ " + d.college + (d.domains && d.domains.length ? " · use your @" + d.domains.join(" or @") + " email" : "");
+          } else {
+            field.classList.remove("is-ok");
+            hint.textContent = d.message || "No college found with this code yet. Check it with your college admin.";
+          }
+        }).catch(function () {});
+    }
+    code.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(check, 350); });
+    if (code.value) check();
+  })();
+</script>
+{% endblock %}

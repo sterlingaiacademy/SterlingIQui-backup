@@ -1,16 +1,52 @@
 """
 Knowledge Base (RAG) Store for institutional syllabi, academic templates,
 and approved reference documents (.pdf, .txt, .md).
+
+Each college (tenant) has its own separate store. The tenant is taken from
+`CURRENT_TENANT`, which the web layer sets for every request from the logged-in
+user's college, so one college's documents are never used for another college.
+Documents are persisted by the web layer (saas.knowledge); this module keeps
+the searchable chunks in memory, loading a tenant lazily on first use.
 """
 
+import contextvars
 import io
 import re
-from typing import Dict, List
+from typing import Callable, Dict, List, Optional
 from pypdf import PdfReader
 
+# None means "no tenant set": the store then refuses to return anything.
+CURRENT_TENANT: contextvars.ContextVar = contextvars.ContextVar("rag_tenant", default=None)
 
-_DOCUMENTS: List[Dict[str, str]] = []
-_CHUNKS: List[Dict[str, str]] = []
+_STORES: Dict[str, Dict[str, List[Dict[str, str]]]] = {}
+_LOADER: Optional[Callable[[str], List[Dict[str, str]]]] = None
+
+
+def set_loader(fn: Callable[[str], List[Dict[str, str]]]) -> None:
+    """fn(tenant_key) -> [{name, doc_type, text}] used to load a tenant's documents on first use."""
+    global _LOADER
+    _LOADER = fn
+
+
+def _store(tenant: Optional[str] = None) -> Dict[str, List[Dict[str, str]]]:
+    key = tenant if tenant is not None else CURRENT_TENANT.get()
+    if key is None:
+        raise RuntimeError("No tenant set for the knowledge base.")
+    if key not in _STORES:
+        _STORES[key] = {"docs": [], "chunks": []}
+        if _LOADER:
+            for doc in _LOADER(key):
+                _index_text(_STORES[key], doc["name"], doc.get("doc_type") or "reference", doc["text"])
+    return _STORES[key]
+
+
+def forget_tenant(tenant: str) -> None:
+    _STORES.pop(tenant, None)
+
+
+def extract_text(content_bytes: bytes, is_pdf: bool = False) -> str:
+    text = _extract_pdf_text(content_bytes) if is_pdf else content_bytes.decode("utf-8", errors="ignore")
+    return text.strip()
 
 
 def _extract_pdf_text(raw_bytes: bytes) -> str:
@@ -40,52 +76,62 @@ def _chunk_text(text: str, doc_name: str, chunk_size: int = 900, overlap: int = 
     return chunks
 
 
-def add_document(name: str, doc_type: str, content_bytes: bytes, is_pdf: bool = False) -> Dict[str, object]:
-    """Index a syllabus, template, or reference document into the in-memory RAG store."""
-    text = _extract_pdf_text(content_bytes) if is_pdf else content_bytes.decode("utf-8", errors="ignore")
-    text = text.strip()
-    if not text:
-        raise ValueError(f"No readable text found in '{name}'.")
-
-    # Replace any existing doc with the same name
-    remove_document(name)
-
+def _index_text(store, name: str, doc_type: str, text: str) -> Dict[str, object]:
+    store["docs"] = [d for d in store["docs"] if d["name"] != name]
+    store["chunks"] = [c for c in store["chunks"] if c["doc_name"] != name]
     new_chunks = _chunk_text(text, name)
-    _DOCUMENTS.append({
+    store["docs"].append({
         "name": name,
         "doc_type": doc_type or "reference",
         "chars": str(len(text)),
         "chunks": str(len(new_chunks)),
     })
-    _CHUNKS.extend(new_chunks)
+    store["chunks"].extend(new_chunks)
     return {"name": name, "doc_type": doc_type, "chars": len(text), "chunks": len(new_chunks)}
 
 
-def remove_document(name: str) -> None:
-    global _DOCUMENTS, _CHUNKS
-    _DOCUMENTS = [d for d in _DOCUMENTS if d["name"] != name]
-    _CHUNKS = [c for c in _CHUNKS if c["doc_name"] != name]
+def add_document(name: str, doc_type: str, content_bytes: bytes, is_pdf: bool = False, tenant: Optional[str] = None) -> Dict[str, object]:
+    """Index a syllabus, template, or reference document into the current tenant's store."""
+    text = extract_text(content_bytes, is_pdf)
+    if not text:
+        raise ValueError(f"No readable text found in '{name}'.")
+    return add_text(name, doc_type, text, tenant)
 
 
-def clear_documents() -> None:
-    _DOCUMENTS.clear()
-    _CHUNKS.clear()
+def add_text(name: str, doc_type: str, text: str, tenant: Optional[str] = None) -> Dict[str, object]:
+    return _index_text(_store(tenant), name, doc_type, text)
 
 
-def list_documents() -> List[Dict[str, str]]:
-    return list(_DOCUMENTS)
+def remove_document(name: str, tenant: Optional[str] = None) -> None:
+    store = _store(tenant)
+    store["docs"] = [d for d in store["docs"] if d["name"] != name]
+    store["chunks"] = [c for c in store["chunks"] if c["doc_name"] != name]
 
 
-def retrieve_relevant_chunks(query: str, top_k: int = 4) -> List[Dict[str, str]]:
-    """Simple keyword-overlap retrieval over indexed institutional documents."""
-    if not _CHUNKS:
+def clear_documents(tenant: Optional[str] = None) -> None:
+    store = _store(tenant)
+    store["docs"] = []
+    store["chunks"] = []
+
+
+def list_documents(tenant: Optional[str] = None) -> List[Dict[str, str]]:
+    return list(_store(tenant)["docs"])
+
+
+def retrieve_relevant_chunks(query: str, top_k: int = 4, tenant: Optional[str] = None) -> List[Dict[str, str]]:
+    """Simple keyword-overlap retrieval over the current tenant's documents."""
+    try:
+        chunks = _store(tenant)["chunks"]
+    except RuntimeError:
+        return []
+    if not chunks:
         return []
     tokens = {t for t in re.findall(r"[a-z0-9]{3,}", query.lower())}
     if not tokens:
-        return _CHUNKS[:top_k]
+        return chunks[:top_k]
 
     scored = []
-    for ch in _CHUNKS:
+    for ch in chunks:
         ch_tokens = set(re.findall(r"[a-z0-9]{3,}", ch["text"].lower()))
         overlap = len(tokens & ch_tokens)
         scored.append((overlap, ch))

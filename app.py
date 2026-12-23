@@ -29,11 +29,16 @@ load_dotenv()
 from flask_login import current_user  # noqa: E402
 
 from saas import init_saas  # noqa: E402
+from saas.branding import SLIDE_THEMES, export_branding, logo_png_bytes  # noqa: E402
 from saas.permissions import KB_MANAGE, KB_UPLOAD, require_permission  # noqa: E402
 from saas.tenancy import kb_add, kb_clear, kb_documents  # noqa: E402
 
 app = Flask(__name__)
 init_saas(app)  # database, accounts, roles, college (tenant) isolation, login wall
+
+from features import register_features  # noqa: E402
+
+register_features(app)  # My Syllabus, References, Rubric Builder
 
 
 LEVEL_NOTES = {
@@ -178,13 +183,25 @@ def ppt_builder_api():
         return jsonify({"error": f"AI service error: {exc}"}), 502
 
 
+def _pptx_style(data: dict) -> dict:
+    """Letterhead + the teacher's slide preferences, with per-download overrides
+    (`theme`, `use_logo`) from the Design picker."""
+    b = export_branding()
+    theme = data.get("theme") if data.get("theme") in SLIDE_THEMES else b["slide_theme"]
+    logo = b["logo_png"]
+    if "use_logo" in data:
+        logo = logo_png_bytes(getattr(current_user, "institution", None)) if data.get("use_logo") else None
+    return {"theme": theme, "logo_png": logo, "footer_text": b["footer_text"],
+            "college": b["college"], "color": b["color"]}
+
+
 @app.route("/api/ppt-builder/export-pptx", methods=["POST"])
 def ppt_builder_export_pptx():
     data = request.get_json(silent=True) or {}
     deck = data.get("deck") or {}
     if not isinstance(deck, dict) or not deck.get("slides"):
         return jsonify({"error": "No slides to export."}), 400
-    pptx_bytes = build_slides_pptx_bytes(deck)
+    pptx_bytes = build_slides_pptx_bytes(deck, style=_pptx_style(data))
     return Response(
         pptx_bytes,
         mimetype="application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -258,7 +275,7 @@ def platform_export_pptx():
     if not content:
         return jsonify({"error": "No content to export."}), 400
 
-    pptx_bytes = build_pptx_bytes(content=content, title=title, subtitle=subtitle)
+    pptx_bytes = build_pptx_bytes(content=content, title=title, subtitle=subtitle, style=_pptx_style(data))
     return Response(
         pptx_bytes,
         mimetype="application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -276,7 +293,7 @@ def export_docx():
     if not content:
         return jsonify({"error": "No content to export."}), 400
 
-    docx_bytes = build_docx_bytes(content=content, title=title, subtitle=subtitle)
+    docx_bytes = build_docx_bytes(content=content, title=title, subtitle=subtitle, branding=export_branding())
     return _docx_response(docx_bytes, data.get("filename") or "sterling-faculty-output")
 
 
@@ -336,6 +353,7 @@ def cia_export_docx():
         student_text=student_text,
         faculty_text=faculty_text,
         include_key=bool(data.get("include_key")),
+        branding=export_branding(),
     )
     suffix = "cia-with-answer-key" if data.get("include_key") else "cia-question-paper"
     return _docx_response(docx_bytes, f"{header['course'] or 'course'}-{suffix}")
@@ -565,4 +583,10 @@ if __name__ == "__main__":
             upgrade()
     port = int(os.getenv("PORT", "5000"))
     debug = os.getenv("FLASK_DEBUG", "true").lower() == "true"
-    app.run(host="127.0.0.1", port=port, debug=debug)
+    # HOST=0.0.0.0 lets phones on the same Wi-Fi open the app. Never combine it with debug:
+    # the debugger would let anyone on that network run code on this computer.
+    host = os.getenv("HOST", "127.0.0.1")
+    if host != "127.0.0.1" and debug:
+        print("HOST is not 127.0.0.1, so debug mode is switched off.")
+        debug = False
+    app.run(host=host, port=port, debug=debug)

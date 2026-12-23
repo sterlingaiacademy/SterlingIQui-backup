@@ -112,9 +112,8 @@
         setValue(el, value);
         if (!first) first = el;
       });
-      note.textContent = `Filled in: ${ex.label}. Check it, then click the main button below.` +
-        (list.length > 1 ? " Click again for a different subject." : "");
-      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+      note.textContent = `Filled in: ${ex.label}.` + (list.length > 1 ? " Click again for another." : "");
+      if (first) first.scrollIntoView({ block: "nearest" });
     });
   }
 

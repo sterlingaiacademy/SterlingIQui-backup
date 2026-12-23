@@ -11,6 +11,7 @@ from flask_login import current_user
 
 from saas import TOOL_IDS, mailer
 from saas.auth import external_url
+from saas.branding import college_branding, normalise_logo, set_college_branding
 from saas.models import (AuditLog, Department, Invitation, Programme, Subject, User, db,
                          new_join_code, utcnow)
 from saas.permissions import (MANAGE_ACADEMICS, MANAGE_COLLEGE, MANAGE_TEACHERS, ROLES,
@@ -24,7 +25,12 @@ TOOL_NAMES = {
     "classpack": "Class Pack", "ppt": "Slides & Teaching Script", "platform": "Teaching Assistant",
     "cia": "Question Paper", "evaluator": "Mark Answer Sheets", "feedback": "Assignment Feedback",
     "simulator": "Business Simulator", "explorer": "Math in Business",
+    "syllabus": "My Syllabus", "references": "References", "rubric": "Rubric Builder",
 }
+
+
+# Professional brand colours offered as swatches on the Letterhead card (plus a custom picker).
+BRAND_SWATCHES = ["#1F4E9A", "#1F3A68", "#0B4F3F", "#0E7C66", "#5B1A2A", "#A3324B", "#33236B", "#1F2328"]
 
 
 def _back(tab: str):
@@ -58,6 +64,7 @@ def index():
         indian_default=(inst.settings or {}).get("indian_default", True) is not False,
         register_url=external_url("auth.register", code=inst.join_code), new_link=new_link,
         teacher_count=sum(1 for u in users if u.active),
+        branding=college_branding(inst), brand_swatches=BRAND_SWATCHES,
     )
 
 
@@ -197,6 +204,39 @@ def save_settings():
     audit("college.settings_changed", actor=current_user)
     db.session.commit()
     flash("College settings saved.", "success")
+    return _back("settings")
+
+
+@bp.route("/branding", methods=["POST"])
+@require_permission(MANAGE_COLLEGE)
+def save_branding():
+    """College letterhead: logo, the line under the name and the brand colour (own college only)."""
+    inst = current_user.institution
+    if inst is None:
+        flash("Only a college admin can set a college letterhead.", "error")
+        return _back("settings")
+    remove = request.form.get("remove_logo") == "1"
+    logo_png = None
+    upload = request.files.get("logo")
+    if upload and upload.filename and not remove:
+        try:
+            logo_png = normalise_logo(upload.read())
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return _back("settings")
+    color = request.form.get("color")
+    set_college_branding(
+        inst,
+        letterhead_line=request.form.get("letterhead_line") if "letterhead_line" in request.form else None,
+        color=color if color else None,
+        logo_png=logo_png,
+        remove_logo=remove,
+    )
+    audit("college.letterhead_changed", actor=current_user,
+          detail="logo removed" if remove else "new logo" if logo_png else "name line and colour")
+    db.session.commit()
+    flash("Logo removed. Files now show the college name only." if remove
+          else "Letterhead saved. Every teacher's PDFs, Word files and slides will use it.", "success")
     return _back("settings")
 
 

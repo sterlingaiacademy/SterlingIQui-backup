@@ -1,44 +1,92 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="csrf-token" content="{{ csrf_token() }}" />
   <title>{% block title %}{% endblock %} — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='design.css') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}" />
-  <script src="{{ url_for('static', filename='ui.js') }}"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='scenes/scenes.css', v='2026121810') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='design.css', v='2026121810') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css', v='2026121810') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css', v='2026121810') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='display.css', v='2026121810') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='tutorial.css', v='2026121810') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='paper.css', v='2026121810') }}" />
+  <script src="{{ url_for('static', filename='display.js', v='2026121810') }}"></script>
+  <script src="{{ url_for('static', filename='tutorial.js', v='2026121810') }}" defer></script>
+  <script src="{{ url_for('static', filename='ui.js', v='2026121810') }}"></script>
 </head>
-<body class="auth-body">
+<body class="auth-body" data-cat="plan">
   <div class="auth-layout">
     <aside class="auth-aside" aria-hidden="true">
-      <a class="auth-brand" href="/" tabindex="-1">
-        <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="" />
-        <span>STERLING <em>IQ</em></span>
-      </a>
-      <div class="auth-aside-copy">
-        <p class="auth-kicker">For colleges and their faculty</p>
-        <h2>Prepare, assess and teach <em>in minutes</em>.</h2>
-        <ul class="auth-points">
-          <li><span>✓</span>Question papers with answer keys and Bloom's levels</li>
-          <li><span>✓</span>Lesson plans, slides and teaching scripts</li>
-          <li><span>✓</span>Answer-sheet marking and rubric feedback</li>
-          <li><span>✓</span>Your college's work stays private to your college</li>
-        </ul>
+      <div class="auth-aside-top">
+        <a class="auth-brand" href="/" tabindex="-1">
+          <span class="auth-brand-badge"><img src="{{ url_for('static', filename='sterling-iq-shield.png', v='2026121810') }}" alt="" class="auth-brand-shield" /></span>
+          <span class="auth-brand-text">
+            <span>Sterling <em>IQ</em></span>
+            <small>Faculty Studio</small>
+          </span>
+        </a>
       </div>
-      <p class="auth-aside-foot">Everything is a first draft. You stay in charge.</p>
+
+      {# Every tool as a floating card with its animation. Five show at a time, mirrored around the middle one;
+         the script below moves them round: in at the bottom left, up, large in the middle, then down the right. #}
+      {% set cards = [
+        ("syllabus", "plan", "My Syllabus", "Save it once and every tool knows your units and outcomes."),
+        ("references", "plan", "References", "Real papers with citations ready to paste."),
+        ("classpack", "prepare", "Class Pack", "Lesson plan, slides, script and exit quiz from one topic."),
+        ("ppt", "prepare", "Slides & Script", "A full deck with speaker notes for every slide."),
+        ("platform", "prepare", "Teaching Assistant", "Case studies, activities and worked problems."),
+        ("simulator", "inclass", "Business Simulator", "Teams compete live on the projector."),
+        ("explorer", "inclass", "Math in Business", "28 topics with moving graphs and real business uses."),
+        ("cia", "assess", "Question Paper", "Matched to your course outcomes, with a separate answer key."),
+        ("evaluator", "assess", "Mark Answer Sheets", "Marks with reasons, and a register for the whole class."),
+        ("feedback", "assess", "Assignment Feedback", "Comments tied to your rubric and the student's own words."),
+        ("rubric", "assess", "Rubric Builder", "A marking grid you can edit, from a one-line brief."),
+      ] %}
+      {% set first_slots = {0: "mid", 1: "tl", 2: "bl", 9: "br", 10: "tr"} %}
+      <div class="auth-showcase">
+        <div class="auth-desk" id="authDesk">
+          <div class="desk-toast desk-toast-export"><span class="t-doc">DOCX</span><span class="t-pdf">PDF</span><span class="t-ppt">PPTX</span></div>
+
+          {% for scene, part, name, line in cards %}
+          <div class="desk-card is-{{ part }}" data-cat="{{ part }}" data-slot="{{ first_slots.get(loop.index0, 'in') }}">
+            <b>{{ name }}</b>
+            <span class="scene" data-scene="{{ scene }}"></span>
+            <p>{{ line }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="auth-aside-copy">
+        <h2>Teach brilliantly, <em>without the late-night admin.</em></h2>
+        <ol class="auth-line" id="authLine"><li data-cat="plan">Plan</li><li data-cat="prepare">Prepare</li><li data-cat="inclass">In class</li><li data-cat="assess">Assess</li></ol>
+      </div>
     </aside>
 
     <main class="auth-main" id="main">
+      <div class="auth-mobile-banner">
+        <div class="auth-mobile-copy">
+          <a class="auth-brand auth-brand-mobile" href="/">
+            <span class="auth-brand-badge"><img src="{{ url_for('static', filename='sterling-iq-shield.png', v='2026121810') }}" alt="" class="auth-brand-shield" /></span>
+            <span class="auth-brand-text">
+              <span>Sterling <em>IQ</em></span>
+              <small>Faculty Studio</small>
+            </span>
+          </a>
+          <p class="auth-mobile-tag">Teach brilliantly, <em>without the late-night admin</em>.</p>
+        </div>
+        <span class="scene" id="authScene" data-scene="syllabus" aria-hidden="true"></span>
+      </div>
+
       <div class="auth-card">
-        <a class="auth-brand auth-brand-mobile" href="/">
-          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="" />
-          <span>STERLING <em>IQ</em></span>
-        </a>
+        <button class="tut-btn" type="button" data-tutorial="auth" aria-label="Tutorial: how to use this page" title="How to use this page" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4M12 17.3v.01"/></svg><span>Tutorial</span></button>
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% for category, message in messages %}
             <div class="auth-alert auth-alert-{{ 'error' if category == 'error' else 'success' if category == 'success' else 'info' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
@@ -46,9 +94,28 @@
         {% endwith %}
         {% block content %}{% endblock %}
       </div>
+      <p class="auth-trust">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        Every AI draft stays under faculty review. Private to your college.
+      </p>
     </main>
   </div>
   <script>
+    // Sign-in cards: every few seconds each card moves one place on. Waits while someone is typing.
+    (function () {
+      var cards = Array.prototype.slice.call(document.querySelectorAll("#authDesk .desk-card")), mid = 0;
+      var slots = { 0: "mid", 1: "tl", 2: "bl" };   // places ahead of the middle card
+      slots[cards.length - 1] = "tr"; slots[cards.length - 2] = "br"; slots[cards.length - 3] = "out";
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      setInterval(function () {
+        var box = document.activeElement;
+        if (document.hidden || (box && box.tagName === "INPUT" && box.value.trim())) return;
+        mid = (mid + 1) % cards.length;
+        cards.forEach(function (card, i) { card.setAttribute("data-slot", slots[(i - mid + cards.length) % cards.length] || "in"); });
+        document.getElementById("authScene").dataset.scene = cards[mid].querySelector(".scene").dataset.scene;
+        document.body.dataset.cat = cards[mid].dataset.cat;   // the page takes the colour of the stage being shown
+      }, 6000);
+    })();
     // Show / hide password buttons
     document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -72,7 +139,6 @@
           t.setAttribute("aria-selected", on ? "true" : "false");
         });
         panels.forEach(function (p) { p.hidden = p.getAttribute("data-method-panel") !== m; });
-        // carry the name across so it isn't typed twice
         var shown = document.querySelector('[data-method-panel="' + m + '"]');
         var other = document.querySelector('[data-method-panel]:not([data-method-panel="' + m + '"])');
         var a = shown && shown.querySelector('[name="full_name"]'), b = other && other.querySelector('[name="full_name"]');

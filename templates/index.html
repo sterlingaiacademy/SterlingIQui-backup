@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-{% from "_site_nav.html" import site_nav %}
-<html lang="en">
+{% from "_site_nav.html" import site_nav, page_story %}
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f0" />
   <title>Math in Business — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026121810') }}" />
 </head>
 <body>
   <!-- Subtle ambient math curves on welcome screen -->
@@ -18,32 +17,29 @@
   <div class="page-shell">
     <!-- Minimal Top Navigation -->
     {% call site_nav("explorer") %}
-        <button class="nav-btn" id="voiceToggleBtn" type="button" title="Automatically read explanations aloud">
+        <button class="nav-btn" id="voiceToggleBtn" type="button" title="Automatically read explanations aloud" aria-label="Voice explanations">
           <span class="voice-dot" id="voiceStatusDot"></span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
           <span id="voiceToggleLabel">Voice</span>
-          </button>
+        </button>
         <button class="nav-btn" id="openDrawerBtn" type="button">
           <span>Topics</span>
           <span class="nav-count" id="topicCount">28</span>
           </button>
-        <button class="nav-btn" id="openSettingsBtn" type="button">
+        <button class="nav-btn" id="openSettingsBtn" type="button" aria-label="Preferences" title="Preferences">
           <span class="status-dot" id="aiStatusDot"></span>
-          <span>Preferences</span>
-          </button>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          <span class="nav-pref-label">Preferences</span>
+        </button>
         <button class="nav-btn subtle hidden" id="clearChatBtn" type="button">New</button>
     {% endcall %}
 
     <!-- Main Centered Reading Canvas -->
     <main class="stage" id="chatStream" aria-live="polite">
-      <section class="hero" id="welcomeCard">
-        <div class="hero-crest-wrap">
-          <img src="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" alt="STERLING IQ" class="hero-crest" />
-        </div>
-        <p class="hero-kicker">STERLING IQ · Your Business Math Companion</p>
+      <section class="hero page-band" id="welcomeCard">
+        <div class="page-words">
         <h1 class="hero-title">Where does this math <em>live</em> in business?</h1>
-        <p class="hero-sub">
-          Type or speak any math topic to see it move live, grasp the core theory simply, and see how real companies apply it.
-        </p>
+        <p class="hero-sub">28 topics with curves you can play with.</p>
 
         <div class="pill-suggestions">
           <button class="suggestion-pill" type="button" data-topic-id="derivatives-marginal-analysis">Derivatives &amp; Marginal Analysis</button>
@@ -53,6 +49,8 @@
           <button class="suggestion-pill" type="button" data-topic-id="normal-distribution-zscores">Normal Distribution</button>
           <button class="suggestion-pill" type="button" data-topic-id="game-theory-nash">Game Theory</button>
         </div>
+        </div>
+        {{ page_story("explorer") }}
       </section>
     </main>
 
@@ -68,7 +66,7 @@
           </span>
           <input
             type="text"
-            id="chatInput"
+            id="chatInput" aria-label="Ask about any maths topic"
             class="composer-input"
             placeholder="Ask STERLING IQ any math topic — e.g. derivatives, NPV, queues, matrices..."
             autocomplete="off"
@@ -116,7 +114,12 @@
       </div>
 
       <div class="drawer-list" id="topicList">
-        <div class="drawer-empty">Loading topics...</div>
+        <div class="sq-skel-card" style="padding:16px;margin:8px 4px" aria-hidden="true">
+          <span class="sq-skel-pill" style="width:90px;height:14px"></span>
+          <span class="sq-skel-line" style="width:82%;height:18px"></span>
+          <span class="sq-skel-line" style="width:74%;height:18px"></span>
+          <span class="sq-skel-line" style="width:66%;height:18px"></span>
+        </div>
       </div>
     </aside>
   </div>
@@ -188,8 +191,8 @@
   </div>
 
   <script src="{{ url_for('static', filename='audio.js') }}"></script>
-  <script src="{{ url_for('static', filename='domain_animations.js') }}"></script>
-  <script src="{{ url_for('static', filename='animations.js') }}"></script>
+  <script src="{{ url_for('static', filename='domain_animations.js', v='2026121212') }}"></script>
+  <script src="{{ url_for('static', filename='animations.js', v='2026121212') }}"></script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

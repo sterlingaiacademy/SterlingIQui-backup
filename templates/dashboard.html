@@ -1,276 +1,80 @@
 <!DOCTYPE html>
-{% from "_site_nav.html" import site_nav %}
-<html lang="en">
+{% from "_site_nav.html" import site_nav, NAV_GROUPS %}
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6d27a" />
   <title>Home — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
-  <style>
-    body { overflow-y: auto; }
-    [hidden] { display: none !important; }
-    .dash { max-width: 1180px; margin: 0 auto; padding: 28px 32px 72px; }
-
-    /* Hero: light editorial banner */
-    .hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 36px; align-items: center;
-      padding: 44px 48px; margin: 0; text-align: left; border-radius: 24px; color: var(--ink);
-      background: radial-gradient(70% 120% at 100% 0%, rgba(184,137,51,0.13) 0%, rgba(184,137,51,0) 60%), linear-gradient(180deg, #ffffff 0%, #fdfbf6 100%);
-      border: 1px solid var(--border); box-shadow: var(--shadow-float); animation: ui-rise 0.7s var(--ease) both; }
-    .hero::before { content: ""; position: absolute; left: 48px; top: 0; width: 72px; height: 3px; background: var(--gold); border-radius: 0 0 3px 3px; }
-    .hero-college { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--navy-soft);
-      border: 1px solid rgba(30,58,95,0.12); font: 500 14px/1.2 var(--font-sans); color: var(--ink-soft); margin-bottom: 18px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .hero-college strong { font-weight: 600; color: var(--navy); }
-    .hero-college { display: inline-block; } .hero-college svg { vertical-align: -3px; margin-right: 6px; }
-    .hero-greet { font: 600 13px/1 var(--font-sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-deep); margin: 0 0 12px; }
-    .hero h1 { font: 600 clamp(34px, 3.4vw, 48px)/1.12 var(--font-serif); margin: 0 0 16px; letter-spacing: -0.015em; color: var(--navy); }
-    .hero h1 em { color: var(--gold); font-style: italic; }
-    .hero p.lead { font: 400 18px/1.65 var(--font-sans); color: var(--ink-soft); margin: 0 0 26px; max-width: 580px; }
-    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-    .hero-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 22px; border-radius: 12px; font: 600 15.5px/1 var(--font-sans); text-decoration: none; transition: transform 0.2s var(--ease), box-shadow 0.25s var(--ease), background 0.2s, border-color 0.2s; }
-    .hero-btn.primary { background: linear-gradient(180deg, #24466f, var(--navy)); color: #fff; box-shadow: 0 8px 20px rgba(30,58,95,0.24); }
-    .hero-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(30,58,95,0.3); }
-    .hero-btn.ghost { border: 1px solid var(--border-strong); color: var(--navy); background: #fff; }
-    .hero-btn.ghost:hover { border-color: var(--navy); background: var(--navy-soft); transform: translateY(-1px); }
-    .ai-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font: 500 14px/1 var(--font-sans); color: var(--ink-muted); }
-    .ai-status-dot { width: 9px; height: 9px; border-radius: 50%; background: #a1a1aa; }
-    .ai-status.ok .ai-status-dot { background: var(--emerald); box-shadow: 0 0 0 4px rgba(42,123,95,0.15); }
-    .ai-status.off .ai-status-dot { background: #dc2626; }
-
-    .hero-panel { position: relative; z-index: 1; background: rgba(250,249,246,0.9); border: 1px solid var(--border); border-radius: 18px; padding: 24px; }
-    .hero-panel h2 { font: 600 12.5px/1 var(--font-sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-deep); margin: 0 0 18px; }
-    .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-    .steps li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; animation: ui-rise 0.6s var(--ease) both; }
-    .steps li:nth-child(2) { animation-delay: 0.1s; } .steps li:nth-child(3) { animation-delay: 0.2s; }
-    .step-n { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 1px solid #ecdcb8; color: var(--gold-deep); font: 600 16px/1 var(--font-serif); }
-    .steps strong { display: block; font: 600 16px/1.3 var(--font-sans); color: var(--ink); }
-    .steps span { font: 400 14.5px/1.5 var(--font-sans); color: var(--ink-soft); }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .stat { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
-    .stat-n { font: 600 34px/1 var(--font-serif); color: var(--navy); font-variant-numeric: lining-nums; }
-    .stat-l { font: 500 13.5px/1.3 var(--font-sans); color: var(--ink-muted); margin-top: 6px; }
-
-    /* Setup banner */
-    .setup-banner { display: flex; align-items: center; gap: 18px; margin-top: 22px; padding: 18px 22px; border-radius: 18px; background: var(--gold-soft); border: 1px solid rgba(184,137,51,0.35); }
-    .setup-banner-icon { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: #fff; color: #8a6420; }
-    .setup-banner p { margin: 0; font: 400 15.5px/1.5 var(--font-sans); color: var(--ink-soft); flex: 1; }
-    .setup-banner p strong { color: var(--ink); }
-    .setup-banner a { flex: none; padding: 11px 18px; border-radius: 12px; background: var(--navy); color: #fff; font: 600 15px/1 var(--font-sans); text-decoration: none; }
-
-    /* Sections */
-    .dash-section { margin-top: 40px; }
-    .dash-section-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 16px; }
-    .dash-section-title { font: 600 26px/1.2 var(--font-serif); color: var(--navy); margin: 0; }
-    .dash-section-note { font: 400 15px/1.4 var(--font-sans); color: var(--ink-muted); margin: 0; }
-    .dash-section-link { margin-left: auto; font: 600 15px/1 var(--font-sans); color: var(--navy); text-decoration: none; }
-    .dash-section-link:hover { text-decoration: underline; }
-    .dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-    .tool-card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px; min-height: 220px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: inherit; box-shadow: var(--shadow-soft); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.35s var(--ease); animation: ui-rise 0.6s var(--ease) both; }
-    .tool-card[hidden] { display: none; }
-    .tool-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-float); border-color: var(--border-strong); }
-    .tool-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-    .tool-top { display: flex; align-items: center; justify-content: space-between; }
-    .tool-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(30, 58, 95, 0.08); color: var(--navy); }
-    .assess .tool-icon { background: var(--gold-soft); color: #8a6420; }
-    .inclass .tool-icon { background: rgba(42, 123, 95, 0.1); color: var(--emerald); }
-    .tool-badge { font: 600 12px/1 var(--font-sans); padding: 6px 9px; border-radius: 999px; background: #e8f3ee; color: var(--emerald); }
-    .tool-name { font: 600 19px/1.3 var(--font-sans); color: var(--ink); margin: 4px 0 0; }
-    .tool-desc { font: 400 15px/1.5 var(--font-sans); color: var(--ink-soft); margin: 0; flex: 1; }
-    .tool-outputs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tool-outputs span { font: 500 12.5px/1 var(--font-sans); padding: 5px 9px; border-radius: 8px; background: var(--surface-subtle); color: var(--ink-soft); border: 1px solid var(--border); }
-    .tool-meta { display: flex; align-items: center; justify-content: space-between; font: 500 14px/1 var(--font-sans); color: var(--ink-muted); padding-top: 6px; }
-    .tool-go { color: var(--navy); font-weight: 600; }
-    .tool-card:hover .tool-go { text-decoration: underline; }
-
-    .recent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    .recent-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); text-decoration: none; color: inherit; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-    .recent-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-soft); }
-    .recent-kind { font: 600 12px/1 var(--font-sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--gold); }
-    .recent-title { font: 600 16px/1.35 var(--font-sans); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .recent-when { font: 400 14px/1 var(--font-sans); color: var(--ink-muted); }
-
-    .dash-trust { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 24px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-    .trust-item h3 { font: 600 16px/1.3 var(--font-sans); color: var(--ink); margin: 0 0 6px; }
-    .trust-item p { font: 400 15px/1.5 var(--font-sans); color: var(--ink-soft); margin: 0; }
-    .trust-item code { font: 600 13px/1 var(--font-sans); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; color: #8a6420; }
-
-    @media (max-width: 1000px) {
-      .hero { grid-template-columns: 1fr; padding: 32px 28px; }
-      .hero h1 { font-size: 40px; }
-      .dash-grid, .dash-trust, .recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-  </style>
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026121810') }}" />
 </head>
 <body>
   {{ site_nav("home") }}
-  <main class="dash" id="main">
-    <section class="hero" aria-labelledby="heroTitle">
-      <div style="position:relative;z-index:1;">
-        <div class="hero-college" id="heroCollege" hidden></div>
-        <p class="hero-greet" id="greeting">Welcome</p>
-        <h1 id="heroTitle">Prepare, assess and teach <em>in minutes</em>.</h1>
-        <p class="lead">Lesson plans, slides, question papers, answer-sheet marking and classroom activities for any course. The AI writes the first draft; you check it, edit it and download it.</p>
-        <div class="hero-actions">
-          <a class="hero-btn primary" href="/class-pack" data-tool="classpack">Prepare a class →</a>
-          <a class="hero-btn ghost" href="/cia-setter" data-tool="cia">Set a question paper</a>
-          <a class="hero-btn ghost" href="/answer-evaluator" data-tool="evaluator">Mark answer sheets</a>
+  <link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='2026121810') }}" />
+  <main class="home" id="main" tabindex="-1">
+    <div class="wrap">
+      {# the colour follows the story in the picture #}
+      <section class="home-hero page-band" id="homeHero" data-cat="plan" aria-labelledby="greeting">
+        <div class="page-words">
+          <h1 id="greeting">Welcome</h1>
+          <p id="heroCollege">Type what you need, or pick up where you left off.</p>
+          <form class="ask-home" action="/ask" method="get" role="search" data-ask-home>
+            <label class="visually-hidden" for="askHomeInput">Tell STERLING IQ what you need</label>
+            <input id="askHomeInput" name="q" type="search" placeholder="unit 2 marketing question paper, 20 marks" autocomplete="off" required />
+            <button type="submit">Open</button>
+          </form>
+          <a class="pick-up" id="pickUp" href="/syllabus" hidden></a>
+          <p class="setup-banner" id="setupBanner" hidden>First time here? <a href="/setup">Set your department once</a> and every tool fills it in.</p>
+          <p class="ai-status" id="aiStatus" role="status" hidden><span id="aiStatusText"></span></p>
         </div>
-        <div class="ai-status" id="aiStatus" role="status"><span class="ai-status-dot"></span><span id="aiStatusText">Checking AI connection…</span></div>
-      </div>
-      <div class="hero-panel" id="heroPanel">
-        <h2>How it works</h2>
-        <ol class="steps">
-          <li><span class="step-n">1</span><div><strong>Fill in a short form</strong><span>Subject, topic, marks: whatever the tool asks. Or click <em>Try an example</em>.</span></div></li>
-          <li><span class="step-n">2</span><div><strong>Get a draft in under a minute</strong><span>Mapped to your course outcomes, with numbers and totals checked by the app.</span></div></li>
-          <li><span class="step-n">3</span><div><strong>Check, edit, download</strong><span>Word, PowerPoint, PDF or Excel. Everything is saved in My Work.</span></div></li>
-        </ol>
-      </div>
-    </section>
 
-    <div class="setup-banner" id="setupBanner" hidden>
-      <span class="setup-banner-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></span>
-      <p><strong>First time here?</strong> Add your college name, department and programmes once, and every tool will fill them in for you.</p>
-      <a href="/setup">Set up (1 minute)</a>
+        <div class="unit-story" id="homeStage" role="group" aria-label="One unit, from syllabus to marks">
+          {% include "_home_stage.html" %}
+          <div class="stage-foot">
+            <p><strong id="heroName">My Syllabus</strong> <span id="stageTag">Example</span><span id="heroLine"></span></p>
+            <button type="button" id="motionBtn" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" d="M3 2h3v10H3zM8 2h3v10H8z"/><path class="i-play" d="M3 1.5v11l9-5.5z"/></svg>
+            </button>
+          </div>
+          <div class="stage-steps" role="group" aria-label="See each step">
+            {% for label in ("Syllabus", "Slides", "In class", "Paper", "Marks") %}<button type="button" data-step="{{ loop.index0 }}"><i aria-hidden="true"></i>{{ label }}</button>{% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="recent" id="recentSection" aria-labelledby="sec-recent">
+        <div class="recent-head"><h2 id="sec-recent">On your desk</h2><a href="/my-work">All my work</a></div>
+        <div class="recent-row" id="recentGrid">{% for w in range(4) %}<div class="work" aria-hidden="true"></div>{% endfor %}</div>
+      </section>
     </div>
 
-    {% set ICONS = {
-      "slides": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg>',
-      "pack": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg>',
-      "assistant": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>',
-      "paper": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
-      "mark": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>',
-      "feedback": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
-      "sim": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
-      "math": '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6M11 8v6"/></svg>'
-    } %}
-
-    {% set SECTIONS = [
-      {"cls": "prepare", "title": "Prepare a class", "note": "Plans, slides and teaching ideas", "cards": [
-        {"tool": "classpack", "href": "/class-pack", "icon": "pack", "name": "Class Pack", "desc": "Everything for one class in one go: lesson plan, slides, what to say on each slide, and a short exit quiz.", "outputs": ["Word", "PowerPoint", "PDF"], "time": "About 30 seconds", "badge": "Start here"},
-        {"tool": "ppt", "href": "/ppt-builder", "icon": "slides", "name": "Slides & Teaching Script", "desc": "A detailed slide deck with speaker notes. Choose what to include and ask for changes by chatting.", "outputs": ["PowerPoint", "PDF script"], "time": "About 1 minute"},
-        {"tool": "platform", "href": "/platform", "icon": "assistant", "name": "Teaching Assistant", "desc": "Case studies with sources, class activities, hard-to-copy assignments, lesson plans and step-by-step maths problems.", "outputs": ["Word", "Excel", "Present mode"], "time": "About 15 seconds"},
-      ]},
-      {"cls": "assess", "title": "Assess students", "note": "Papers, marking and feedback", "cards": [
-        {"tool": "cia", "href": "/cia-setter", "icon": "paper", "name": "Question Paper", "desc": "An internal test paper mapped to your course outcomes and Bloom's levels, with a separate answer key.", "outputs": ["Word", "PDF"], "time": "About 15 seconds"},
-        {"tool": "evaluator", "href": "/answer-evaluator", "icon": "mark", "name": "Mark Answer Sheets", "desc": "Marks every question against your key and explains each mark. Do one student, or photos of the whole class.", "outputs": ["Excel marks register", "Word", "PDF"], "time": "About 5 seconds per student"},
-        {"tool": "feedback", "href": "/feedback-automation", "icon": "feedback", "name": "Assignment Feedback", "desc": "Kind, specific comments for each rubric point, quoting the student's own words. No marks, nothing sent.", "outputs": ["Word", "PDF"], "time": "About 5 seconds per student"},
-      ]},
-      {"cls": "inclass", "title": "In the classroom", "note": "Live on the projector", "cards": [
-        {"tool": "simulator", "href": "/simulator", "icon": "sim", "name": "Business Simulator", "desc": "Student teams choose a segment, price or production plan and compare results live on a leaderboard.", "outputs": ["3 games"], "time": "Works without internet"},
-        {"tool": "explorer", "href": "/math-explorer", "icon": "math", "name": "Math in Business", "desc": "Type a maths topic to show where real companies use it, with a worked example and a discussion question.", "outputs": ["28 topics"], "time": "Instant"},
-      ]},
-    ] %}
-
-    <section class="dash-section" id="recentSection" aria-labelledby="sec-recent" hidden>
-      <div class="dash-section-head">
-        <h2 class="dash-section-title" id="sec-recent">Continue where you left off</h2>
-        <a class="dash-section-link" href="/my-work">All my work →</a>
-      </div>
-      <div class="recent-grid" id="recentGrid"></div>
-    </section>
-
-    {% for section in SECTIONS %}
-    <section class="dash-section {{ section.cls }}" aria-labelledby="sec-{{ section.cls }}" data-tool-group>
-      <div class="dash-section-head">
-        <h2 class="dash-section-title" id="sec-{{ section.cls }}">{{ section.title }}</h2>
-        <p class="dash-section-note">{{ section.note }}</p>
-      </div>
-      <div class="dash-grid">
-        {% for card in section.cards %}
-        <a class="tool-card" href="{{ card.href }}" data-tool="{{ card.tool }}">
-          <span class="tool-top">
-            <span class="tool-icon" aria-hidden="true">{{ ICONS[card.icon] | safe }}</span>
-            {% if card.badge %}<span class="tool-badge">{{ card.badge }}</span>{% endif %}
-          </span>
-          <h3 class="tool-name">{{ card.name }}</h3>
-          <p class="tool-desc">{{ card.desc }}</p>
-          <span class="tool-outputs" aria-label="You get">{% for o in card.outputs %}<span>{{ o }}</span>{% endfor %}</span>
-          <span class="tool-meta"><span>{{ card.time }}</span><span class="tool-go">Open →</span></span>
-        </a>
-        {% endfor %}
-      </div>
-    </section>
-    {% endfor %}
-
-    <section class="dash-trust" aria-label="How these tools keep you in control">
-      <div class="trust-item">
-        <h3>You stay in charge</h3>
-        <p>Everything is a first draft. Nothing is sent to students. You read it, edit it, then download or share it.</p>
-      </div>
-      <div class="trust-item">
-        <h3>Look for <code>CHECK</code></h3>
-        <p>When the AI is unsure about a fact, an answer or a mark, it says so. Review those items before you use them.</p>
-      </div>
-      <div class="trust-item">
-        <h3>Numbers are re-checked</h3>
-        <p>Paper totals, lesson timings and maths answers are checked by the app itself, not just by the AI.</p>
-      </div>
-    </section>
+    <div class="journey" id="journey">
+      <svg class="line" aria-hidden="true" focusable="false"><path class="line-ahead"/><path class="line-done"/></svg>
+      <span class="line-sheet" aria-hidden="true"></span>
+      {% for group in NAV_GROUPS %}
+      <section class="zone" data-cat="{{ group.id }}" data-tool-group aria-labelledby="sec-{{ group.id }}">
+        <div class="wrap">
+          <h2 id="sec-{{ group.id }}">{{ group.label }}</h2>
+          <div class="zone-main">
+            {% for item in group['items'] if item.step %}
+            <a class="stop" href="{{ item.href }}" data-tool="{{ item.id }}"><span class="scene" data-scene="{{ item.id }}" aria-hidden="true"></span><span class="stop-text"><b class="step-no">{{ item.step }}</b><span><strong>{{ item.title }}</strong><span>{{ item.desc }}</span></span></span></a>
+            {% endfor %}
+          </div>
+          <div class="zone-more">
+            {% for item in group['items'] if not item.step %}
+            <a class="helper" href="{{ item.href }}" data-tool="{{ item.id }}" title="{{ item.desc }}"><span class="scene" data-scene="{{ item.id }}" aria-hidden="true"></span><span>{{ item.title }}</span></a>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+    <p class="wrap home-note">Every draft is yours to edit. Check anything marked <code>CHECK</code> before students see it.</p>
   </main>
 
-  <script>
-    (function () {
-      var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-      var h = new Date().getHours();
-      var hello = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-      var prof = window.SterlingProfile ? SterlingProfile.get() : {};
-      document.getElementById("greeting").textContent = prof.teacher ? hello + ", " + prof.teacher : hello;
-      if (prof.college || prof.department) {
-        var chip = document.getElementById("heroCollege");
-        chip.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>' +
-          (prof.college ? "<strong>" + esc(prof.college) + "</strong>" : "") + (prof.college && prof.department ? " · " : "") + esc(prof.department || "");
-        chip.hidden = false;
-      }
-      if (window.SterlingProfile && !SterlingProfile.isSet()) document.getElementById("setupBanner").hidden = false;
-
-      var box = document.getElementById("aiStatus");
-      var text = document.getElementById("aiStatusText");
-      var names = { openai: "OpenAI", gemini: "Google Gemini", anthropic: "Anthropic Claude" };
-      fetch("/api/cia-setter/status")
-        .then(function (r) { return r.json(); })
-        .then(function (s) {
-          if (s.configured) { box.classList.add("ok"); text.textContent = "AI connected (" + (names[s.provider] || s.provider) + ")"; }
-          else { box.classList.add("off"); text.textContent = "AI not set up yet: ask your administrator to add a key"; }
-        })
-        .catch(function () { box.classList.add("off"); text.textContent = "Can't reach the server"; });
-
-      if (!window.SterlingHistory) return;
-      var H = window.SterlingHistory;
-      H.list().then(function (items) {
-        if (!items.length) return;
-        document.getElementById("recentGrid").innerHTML = items.slice(0, 3).map(function (it) {
-          var tool = H.TOOLS[it.tool] || { label: it.tool };
-          return '<a class="recent-card" href="' + esc(H.openUrl(it)) + '">' +
-            '<span class="recent-kind">' + esc(tool.label) + '</span>' +
-            '<span class="recent-title" title="' + esc(it.title) + '">' + esc(it.title) + '</span>' +
-            '<span class="recent-when">' + esc(H.formatWhen(it.updatedAt)) + '</span></a>';
-        }).join("");
-        document.getElementById("recentSection").hidden = false;
-
-        // Replace "How it works" with this teacher's own numbers once they have some work.
-        var n = { papers: 0, sheets: 0, classes: 0, feedback: 0 };
-        items.forEach(function (it) {
-          var st = it.state || {};
-          if (it.tool === "cia") n.papers++;
-          else if (it.tool === "evaluator") n.sheets++;
-          else if (it.tool === "batch") n.sheets += (st.rows || []).filter(function (r) { return r.report; }).length;
-          else if (it.tool === "classpack" || it.tool === "ppt" || it.tool === "platform") n.classes++;
-          else if (it.tool === "feedback") n.feedback++;
-        });
-        var tiles = [
-          [n.classes, n.classes === 1 ? "class prepared" : "classes prepared"],
-          [n.papers, n.papers === 1 ? "question paper" : "question papers"],
-          [n.sheets, n.sheets === 1 ? "answer sheet marked" : "answer sheets marked"],
-          [n.feedback, n.feedback === 1 ? "feedback draft" : "feedback drafts"],
-        ];
-        document.getElementById("heroPanel").innerHTML = '<h2>Your work so far</h2><div class="stats">' +
-          tiles.map(function (t) { return '<div class="stat"><div class="stat-n">' + t[0] + '</div><div class="stat-l">' + t[1] + "</div></div>"; }).join("") +
-          '</div><a href="/my-work" style="display:inline-block;margin-top:14px;color:var(--navy);font:600 14.5px/1 var(--font-sans);text-decoration:none;">Open My Work →</a>';
-      }).catch(function () {});
-    })();
-  </script>
+  <script src="{{ url_for('static', filename='vendor/anime.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='home.js', v='2026121810') }}"></script>
 </body>
 </html>

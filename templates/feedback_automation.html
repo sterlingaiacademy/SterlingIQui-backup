@@ -1,407 +1,134 @@
 <!DOCTYPE html>
-{% from "_site_nav.html" import site_nav %}
-<html lang="en">
+{% from "_site_nav.html" import site_nav, page_story %}
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f0" />
   <title>Assignment Feedback — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026121810') }}" />
   <style>
-    body {
-      overflow-y: auto;
-    }
-    .fb-shell {
-      position: relative;
-      z-index: 1;
-      max-width: 1260px;
-      margin: 0 auto;
-      padding: 0 24px 48px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .fb-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .fb-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--ink);
-    }
-    .fb-header {
-      margin-bottom: 22px;
-    }
-    .fb-kicker {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 4px;
-    }
-    .fb-title {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: clamp(28px, 4vw, 38px);
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      line-height: 1.18;
-      color: var(--navy);
-    }
-    .fb-sub {
-      color: var(--ink-soft);
-      font-size: 14px;
-      margin-top: 6px;
-    }
-    .fb-grid {
-      display: grid;
-      grid-template-columns: minmax(330px, 440px) 1fr;
-      gap: 24px;
-      align-items: start;
-      flex: 1;
-    }
-    @media (max-width: 940px) {
-      .fb-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .fb-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 22px;
-      box-shadow: var(--shadow-soft);
-    }
-    .fb-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 16px;
-      background: var(--surface-subtle);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-    }
-    .fb-tab {
-      border: none;
-      background: transparent;
-      color: var(--ink-soft);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 8px 10px;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    .fb-tab.active {
-      background: var(--navy);
-      color: #fff;
-    }
-    .fb-card-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 14px;
-    }
-    .fb-form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .fb-field {
-      margin-bottom: 13px;
-    }
-    .fb-field label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      margin-bottom: 5px;
-    }
-    .fb-input,
-    .fb-textarea,
-    .fb-select {
-      width: 100%;
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      color: var(--ink);
-      background: var(--bg);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .fb-input:focus,
-    .fb-textarea:focus,
-    .fb-select:focus {
-      outline: none;
-      border-color: var(--navy);
-      background: var(--surface);
-    }
-    .fb-textarea {
-      resize: vertical;
-      min-height: 78px;
-      line-height: 1.45;
-    }
-    .fb-upload-box {
-      border: 1.5px dashed var(--border-strong);
-      border-radius: 10px;
-      padding: 10px 12px;
-      background: var(--bg);
-      font-size: 12.5px;
-      color: var(--ink-soft);
-      margin-top: 8px;
-    }
-    .fb-upload-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .fb-thumbs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .fb-thumb {
-      width: 56px;
-      height: 56px;
-      object-fit: cover;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-    }
-    .fb-primary-btn {
-      width: 100%;
-      border: none;
-      border-radius: 12px;
-      padding: 11px 16px;
-      background: var(--navy);
-      color: #fff;
-      font-family: var(--font-sans);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 6px;
-      transition: background 0.15s ease, opacity 0.15s ease;
-    }
-    .fb-primary-btn:hover:not(:disabled) {
-      background: var(--navy-hover);
-    }
-    .fb-primary-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .fb-output-card {
-      display: flex;
-      flex-direction: column;
-      min-height: 560px;
-    }
-    .fb-output-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-    .fb-toolbar-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .fb-mini-btn {
-      border: 1px solid var(--border-strong);
-      background: var(--surface-subtle);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      font-family: var(--font-sans);
-    }
-    .fb-mini-btn:hover:not(:disabled) {
-      border-color: var(--navy);
-      background: var(--surface);
-    }
-    .fb-mini-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .fb-thread {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      max-height: 64vh;
-      padding-right: 4px;
-    }
-    .fb-empty {
-      margin: auto;
-      text-align: center;
-      max-width: 450px;
-      color: var(--ink-muted);
-      font-size: 14px;
-      padding: 40px 16px;
-    }
-    .fb-empty strong {
-      display: block;
-      color: var(--ink);
-      font-size: 16px;
-      margin-bottom: 6px;
-    }
-    .fb-msg {
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 13.8px;
-      line-height: 1.6;
-      word-break: break-word;
-    }
-    .fb-msg.user {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      color: var(--ink-soft);
-      font-size: 13px;
-      white-space: pre-wrap;
-    }
-    .fb-msg.assistant {
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      color: var(--ink);
-      white-space: pre-wrap;
-    }
-    .fb-msg.error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      white-space: pre-wrap;
-    }
-    .fb-followup {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-    .fb-followup input {
-      flex: 1;
-    }
-    .fb-followup button {
-      border: none;
-      border-radius: 10px;
-      padding: 0 18px;
-      background: var(--navy);
-      color: #fff;
-      font-weight: 600;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-    .fb-followup button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .nav-btn.active {
-      background: var(--navy);
-      color: #fff;
-      border-color: var(--navy);
-    }
+    /* Layout only: colours, type and spacing come from static/design.css and static/theme.css. */
+    .fb-grid { display: grid; align-items: start; }
+    .fb-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .fb-field > label { display: block; }
+    .fb-input, .fb-textarea, .fb-select { width: 100%; }
+    .fb-textarea { resize: vertical; min-height: 96px; line-height: 1.45; }
+    #studentAnswerInput { min-height: 140px; }
+    .fb-upload-box { margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-subtle); }
+    .fb-upload-label { display: block; margin-bottom: 8px; font-size: 13.5px; color: var(--ink-soft); }
+    .fb-upload-box input[type="file"] { max-width: 100%; }
+    .fb-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .fb-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); }
+    .fb-primary-btn { width: 100%; cursor: pointer; }
+    .fb-primary-btn:disabled { cursor: progress; }
+    .fb-output-card { display: flex; flex-direction: column; }
+    .fb-output-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+    .fb-output-toolbar .fb-card-title { margin-bottom: 0; }
+    .fb-toolbar-actions { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+    .fb-btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .fb-group-label { font-size: 14.5px; color: var(--ink-muted); margin-right: 2px; }
+    .fb-mini-btn { cursor: pointer; }
+    .fb-mini-btn:disabled { cursor: not-allowed; }
+    .fb-thread { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding-right: 4px; }
+    .fb-msg { word-break: break-word; }
+    .fb-msg.user, .fb-msg.error { white-space: pre-wrap; }
+    .fb-msg.assistant h2, .fb-msg.assistant h3, .fb-msg.assistant h4 { font-family: var(--font-serif); color: var(--ink); margin: 14px 0 6px; }
+    .fb-msg.assistant h2:first-child, .fb-msg.assistant h3:first-child { margin-top: 0; }
+    .fb-msg.assistant p { margin: 0 0 10px; }
+    .fb-msg.assistant ul, .fb-msg.assistant ol { margin: 0 0 12px 22px; }
+    .fb-followup { display: flex; border-top: 1px solid var(--border); }
+    .fb-followup input { flex: 1; }
+    .fb-followup button { border: none; color: #fff; cursor: pointer; }
+    .fb-followup button:disabled { opacity: 0.6; cursor: not-allowed; }
   </style>
 </head>
 <body>
-  <div class="fb-shell">
-    {% call site_nav("feedback") %}
-        <button class="nav-btn subtle" id="resetBtn" type="button">New Session</button>
+  {% call site_nav("feedback") %}
+        <button class="nav-btn subtle" id="resetBtn" type="button">New feedback</button>
     {% endcall %}
+  <div class="fb-shell">
 
-    <section class="fb-header" data-examples="feedback">
-      <p class="fb-kicker">Assess · Written feedback</p>
-      <h1 class="fb-title">Assignment Feedback</h1>
-      <p class="fb-sub">
-        Paste your rubric and a student's answer. You get kind, specific feedback that quotes the student's own words for each criterion. No marks are given, and nothing is sent: you check and copy it.
-      </p>
+    <section class="fb-header page-band">
+      <div class="page-words" data-examples="feedback">
+        <h1 class="fb-title">Assignment Feedback</h1>
+        <p class="fb-sub">Rubric comments that use the student’s own words. No marks.</p>
+      </div>
+      {{ page_story("feedback") }}
     </section>
 
     <div class="fb-grid">
-      <!-- Left: Two-Mode Panel -->
+      <!-- Left: rubric and answer -->
       <div class="fb-card">
-        <!-- Mode 1: Draft Feedback -->
         <form id="draftForm">
-          <div class="fb-card-title">Rubric and student answer</div>
-          <div class="fb-form-row">
-            <div class="fb-field">
-              <label for="rollInput">Roll Code</label>
-              <input class="fb-input" id="rollInput" type="text" placeholder="e.g. S01 (Optional)" />
-            </div>
-            <div class="fb-field">
-              <label for="wordLimitInput">Word Limit</label>
-              <input class="fb-input" id="wordLimitInput" type="number" min="50" max="500" value="150" />
-            </div>
+          <div class="fb-card-title">Rubric and answer</div>
+
+          <div class="fb-field">
+            <label for="rubricInput">Rubric *</label>
+            <textarea class="fb-textarea" id="rubricInput" placeholder="C1: Names a clear target segment&#10;C2: Gives evidence of demand&#10;C3: Suggests one practical action" required></textarea>
+            <span class="field-hint">One criterion per line: C1, C2, C3…</span>
           </div>
 
           <div class="fb-field">
-            <label for="rubricInput">Rubric Criteria (C1, C2, C3...) *</label>
-            <textarea class="fb-textarea" id="rubricInput" placeholder="e.g.&#10;C1: Names a clear target segment&#10;C2: Gives evidence of demand&#10;C3: Suggests one practical marketing action" required></textarea>
-          </div>
-
-          <div class="fb-field">
-            <label for="studentAnswerInput">Student's Answer (Text and/or Photo)</label>
-            <textarea class="fb-textarea" id="studentAnswerInput" placeholder="Paste the student's answer here, or upload an image below..."></textarea>
+            <label for="studentAnswerInput">Student's answer *</label>
+            <textarea class="fb-textarea" id="studentAnswerInput" placeholder="Paste the answer here"></textarea>
 
             <div class="fb-upload-box">
-              <div class="fb-upload-row">
-                <span>Upload answer image (JPG, PNG, WEBP):</span>
-                <input id="answerImagesInput" type="file" accept="image/*" multiple style="font-size:12px;max-width:210px;" />
-              </div>
+              <label class="fb-upload-label" for="answerImagesInput">Or upload photos of the answer</label>
+              <input id="answerImagesInput" type="file" accept="image/*" multiple />
               <div class="fb-thumbs hidden" id="imageThumbs"></div>
             </div>
           </div>
 
-          <button class="fb-primary-btn" id="draftSubmitBtn" type="submit">Draft Feedback</button>
+          <details class="more-options">
+            <summary>More options</summary>
+            <div class="fb-form-row">
+              <div class="fb-field">
+                <label for="rollInput">Roll number</label>
+                <input class="fb-input" id="rollInput" type="text" placeholder="e.g. S01" />
+              </div>
+              <div class="fb-field">
+                <label for="wordLimitInput">Word limit</label>
+                <input class="fb-input" id="wordLimitInput" type="number" min="50" max="500" value="150" />
+              </div>
+            </div>
+          </details>
+
+          <button class="fb-primary-btn" id="draftSubmitBtn" type="submit">Draft feedback</button>
         </form>
       </div>
 
-      <!-- Right: Output & Follow-up -->
+      <!-- Right: output and follow-up -->
       <section class="fb-card fb-output-card">
         <div class="fb-output-toolbar">
-          <span class="fb-card-title" style="margin-bottom:0;">Draft Output</span>
+          <span class="fb-card-title">Feedback draft</span>
           <div class="fb-toolbar-actions">
-            <button class="fb-mini-btn" id="copyOutputBtn" type="button" disabled>Copy Output</button>
-            <button class="fb-mini-btn" id="downloadPdfBtn" type="button" disabled>Download PDF</button>
-            <button class="fb-mini-btn" id="downloadWordBtn" type="button" disabled title="Editable Word file">Download Word</button>
+            <div class="fb-btn-group">
+              <button class="fb-mini-btn" id="copyOutputBtn" type="button" disabled>Copy</button>
+            </div>
+            <div class="fb-btn-group" role="group" aria-label="Export">
+              <span class="fb-group-label">Export</span>
+              <button class="fb-mini-btn" id="downloadPdfBtn" type="button" disabled>PDF</button>
+              <button class="fb-mini-btn" id="downloadWordBtn" type="button" disabled title="Editable Word file">Word</button>
+            </div>
           </div>
         </div>
 
         <div class="fb-thread" id="fbThread">
           <div class="fb-empty" id="fbEmptyState">
-            <strong>Ready to draft feedback</strong>
-            Enter your rubric and a student's answer on the left, then click <em>Draft Feedback</em>.
+            <strong>No feedback yet</strong>
+            Add a rubric and an answer, then click Draft feedback.
           </div>
         </div>
 
         <form class="fb-followup" id="followupForm">
           <input
             class="fb-input"
-            id="followupInput"
+            id="followupInput" aria-label="Ask for changes to the feedback"
             type="text"
-            placeholder="Ask for changes, e.g. “make it shorter” or “more encouraging”…"
+            placeholder="Ask for changes, e.g. shorter or more encouraging"
             autocomplete="off"
           />
           <button id="followupBtn" type="submit">Send</button>
@@ -460,7 +187,7 @@
       function setBusy(isBusy) {
         draftSubmitBtn.disabled = isBusy;
         followupBtn.disabled = isBusy;
-        draftSubmitBtn.textContent = isBusy ? "Drafting..." : "Draft Feedback";
+        draftSubmitBtn.textContent = isBusy ? "Drafting..." : "Draft feedback";
       }
 
       function updateExportButtons() {
@@ -474,7 +201,11 @@
         if (fbEmptyState) fbEmptyState.classList.add("hidden");
         const div = document.createElement("div");
         div.className = `fb-msg ${role}`;
-        div.textContent = text;
+        if (role === "assistant" && window.SterlingMarkdown) {
+          div.innerHTML = SterlingMarkdown.render(text);
+        } else {
+          div.textContent = text;
+        }
         fbThread.appendChild(div);
         fbThread.scrollTop = fbThread.scrollHeight;
       }
@@ -584,11 +315,11 @@
         if (!lastAssistantReply) return;
         if (window.jspdf && window.jspdf.jsPDF) {
           const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({ unit: "pt", format: "a4" });
+          const doc = (window.SterlingPDF && SterlingPDF.create()) || new jsPDF({ unit: "pt", format: "a4" }); // page size from My settings
           const margin = 44;
           const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
           const pageHeight = doc.internal.pageSize.getHeight();
-          let y = margin;
+          let y = window.SterlingPDF ? SterlingPDF.letterhead(doc, { minY: margin, margin }) : margin;
 
           doc.setFont("times", "bold");
           doc.setFontSize(13);
@@ -614,6 +345,7 @@
               y += 16;
             }
           }
+          if (window.SterlingPDF) SterlingPDF.finish(doc, { margin });
           doc.save("feedback-draft.pdf");
         }
       });

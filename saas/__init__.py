@@ -28,7 +28,7 @@ from saas.permissions import (MANAGE_COLLEGE, MANAGE_PLATFORM, MANAGE_TEACHERS, 
 from saas.security import csrf_ok, csrf_token
 
 DEFAULT_PROGRAMMES = ["MBA", "BBA", "B.Com", "M.Com", "BCA", "MCA", "B.Sc", "B.Tech", "BA"]
-TOOL_IDS = ["classpack", "ppt", "platform", "cia", "evaluator", "feedback", "simulator", "explorer"]
+TOOL_IDS = ["syllabus", "references", "classpack", "ppt", "platform", "cia", "evaluator", "feedback", "rubric", "simulator", "explorer"]
 
 # Endpoints anyone may open without logging in.
 PUBLIC_ENDPOINTS = {
@@ -148,11 +148,13 @@ def init_saas(app, test_config: dict | None = None) -> None:
     from saas.auth import bp as auth_bp
     from saas.cli import register_cli
     from saas.platform_admin import bp as platform_bp
+    from saas.branding import bp as branding_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(account_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(platform_bp)
+    app.register_blueprint(branding_bp)
     register_cli(app)
 
     app.add_url_rule("/healthz", "healthz", lambda: jsonify({"ok": True}))
@@ -260,6 +262,7 @@ def institution_programmes(inst: Institution | None) -> list[str]:
 
 
 def account_payload() -> dict | None:
+    from saas.branding import branding_payload
     """Everything the browser needs about the logged-in user and their college (no secrets)."""
     if not current_user.is_authenticated:
         return None
@@ -285,6 +288,7 @@ def account_payload() -> dict | None:
         "subjects": [{"name": s.name, "code": s.code, "programme": s.programme.name, "semester": s.semester} for s in u.subjects],
         "canManageCollege": u.has_permission(MANAGE_COLLEGE) or u.has_permission(MANAGE_TEACHERS),
         "isPlatformAdmin": u.has_permission(MANAGE_PLATFORM),
+        "branding": branding_payload(u),
     }
 
 

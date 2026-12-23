@@ -231,6 +231,35 @@ class AuthToken(db.Model):
     user = db.relationship("User")
 
 
+class Syllabus(db.Model):
+    """A course syllabus a teacher saved: units, topics and course outcomes, read once and
+    reused by every tool. Private to its owner unless `shared` (then the whole college sees it).
+
+    `data` holds the structured syllabus:
+      {"outcomes": [{"code": "CO1", "text": "..."}],
+       "units": [{"number": "1", "title": "...", "hours": 8, "topics": ["...", "..."]}],
+       "textbooks": ["..."], "references": ["..."],
+       "coverage": {"<unit index>:<topic index>": "YYYY-MM-DD"}}
+    """
+
+    __tablename__ = "syllabi"
+
+    id = db.Column(db.Integer, primary_key=True)
+    institution_id = db.Column(db.Integer, db.ForeignKey("institutions.id", ondelete="CASCADE"), nullable=True, index=True)
+    owner_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject = db.Column(db.String(200), nullable=False)
+    code = db.Column(db.String(40), nullable=False, default="")
+    programme = db.Column(db.String(160), nullable=False, default="")
+    semester = db.Column(db.String(20), nullable=False, default="")
+    data = db.Column(db.JSON, nullable=False, default=dict)
+    raw_text = db.Column(db.Text, nullable=False, default="")
+    shared = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+    owner = db.relationship("User")
+
+
 class WorkItem(db.Model):
     """One saved output in "My Work". Private to the teacher who made it."""
 

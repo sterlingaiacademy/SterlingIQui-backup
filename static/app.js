@@ -791,7 +791,8 @@
   loadSettings();
   syncAudioUI();
   fetchTopics();
-  if (window.BizMathAnimations) {
+  // The theme hides the decorative background; only draw it if it is shown.
+  if (window.BizMathAnimations && ambientCanvas && getComputedStyle(ambientCanvas).display !== "none") {
     window.BizMathAnimations.initAmbient(ambientCanvas);
   }
 })();

@@ -5,7 +5,7 @@ questions table, and (optionally) the FACULTY ONLY answer key on a new page.
 """
 
 import io
-from typing import Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from docx import Document
 from docx.enum.section import WD_ORIENT
@@ -15,7 +15,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from platform_core.docx_exporter import render_markdown, table_borders as _borders
+from platform_core.docx_exporter import apply_branding, render_markdown, table_borders as _borders
 
 FONT = "Times New Roman"
 GREY = "F2F2F2"
@@ -107,9 +107,13 @@ def build_exam_paper_docx(
     student_text: str = "",
     faculty_text: str = "",
     include_key: bool = True,
+    branding: Optional[Dict[str, Any]] = None,
 ) -> bytes:
+    """`branding` (saas.branding.export_branding()) puts the college letterhead above the exam
+    header, plus footer, page numbers, watermark and page size."""
     doc = Document()
     _set_base_style(doc)
+    apply_branding(doc, branding)
 
     dept = (header.get("dept") or "").strip() or "Internal Assessment"
     course = (header.get("course") or "").strip() or "Course"
@@ -117,8 +121,10 @@ def build_exam_paper_docx(
     marks = (header.get("marks") or "").strip() or "-"
     duration = (header.get("duration") or "").strip() or "-"
 
-    # 1. Exam header
-    _centered(doc, dept, 14)
+    # 1. Exam header (the letterhead already names the college, so don't repeat it)
+    college = ((branding or {}).get("college") or "").strip().lower()
+    if not (branding and college and dept.strip().lower() == college):
+        _centered(doc, dept, 14)
     _centered(doc, "Continuous Internal Assessment (CIA)", 12)
     _centered(doc, f"{course} - {unit}" if unit else course, 11.5, after=8)
 

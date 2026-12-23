@@ -1,509 +1,177 @@
 <!DOCTYPE html>
-{% from "_site_nav.html" import site_nav %}
-<html lang="en">
+{% from "_site_nav.html" import site_nav, page_story %}
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f0" />
   <title>Teaching Assistant — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026121810') }}" />
   <style>
     body { overflow-y: auto; }
-    .plat-shell {
-      position: relative;
-      z-index: 1;
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 0 24px 48px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .plat-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .plat-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--ink);
-    }
-    .plat-header { margin-bottom: 18px; }
-    .plat-kicker {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 4px;
-    }
-    .plat-title {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: clamp(26px, 3.6vw, 36px);
-      font-weight: 600;
-      color: var(--navy);
-      line-height: 1.18;
-    }
-    .plat-sub {
-      color: var(--ink-soft);
-      font-size: 14px;
-      margin-top: 4px;
-    }
-    .ctx-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 18px;
-      margin-bottom: 20px;
-      display: grid;
-      grid-template-columns: 170px 1fr 1fr 1fr 96px 96px auto;
-      gap: 12px;
-      align-items: end;
-      box-shadow: var(--shadow-soft);
-    }
-    @media (max-width: 980px) {
-      .ctx-bar { grid-template-columns: 1fr 1fr; }
-    }
-    .ctx-field label {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      margin-bottom: 4px;
-    }
-    .plat-input, .plat-select, .plat-textarea {
-      width: 100%;
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      color: var(--ink);
-      background: var(--bg);
-    }
-    .plat-input:focus, .plat-select:focus, .plat-textarea:focus {
-      outline: none;
-      border-color: var(--navy);
-      background: var(--surface);
-    }
-    .ctx-toggle {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink);
-      padding-bottom: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .ctx-toggle input { accent-color: var(--navy); width: 16px; height: 16px; }
-    /* Python verification + timing check */
-    .verify-box { margin-top: 12px; border: 1px solid #b7dfc4; background: #f1faf4; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
-    .verify-box.warn { border-color: #f0c98a; background: #fff8ec; }
-    .verify-head { font-weight: 700; color: #166534; margin-bottom: 6px; }
-    .verify-box.warn .verify-head { color: #9a5b00; }
+    .plat-shell { display: flex; flex-direction: column; }
+    .plat-input, .plat-select { width: 100%; }
+
+    /* Class bar: the three essentials in one row, the rest tucked under "Class details" */
+    .plat-shell .ctx-bar { display: block; padding: 20px 24px; margin-bottom: 24px; }
+    .ctx-main { display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    .ctx-field label { display: block; }
+    .plat-shell .ctx-bar .more-options { margin: 16px 0 0; }
+    .ctx-extra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; max-width: 640px; align-items: end; }
+    .ctx-toggle { display: flex; align-items: center; gap: 8px; padding-bottom: 11px; color: var(--ink); cursor: pointer; }
+    .ctx-toggle input { accent-color: color-mix(in srgb, var(--navy) var(--ink-keep, 100%), #fff); width: 17px; height: 17px; margin: 0; }
+    @media (max-width: 980px) { .ctx-main { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .ctx-main, .ctx-extra { grid-template-columns: 1fr; } }
+
+    /* Layout */
+    .plat-grid { display: grid; align-items: start; flex: 1; }
+    .plat-shell .plat-section-title { font: 700 17px/1.3 var(--font-serif); text-transform: none; letter-spacing: 0; color: var(--ink); margin-bottom: 12px; }
+
+    /* What do you need? */
+    .agent-list { display: flex; flex-direction: column; gap: 6px; }
+    .agent-pill { display: block; width: 100%; text-align: left; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+    .agent-pill-name, .agent-pill-desc { display: block; }
+    .agent-pill-desc { color: var(--ink-muted); margin-top: 2px; }
+
+    /* Your documents */
+    .plat-shell .rag-box { margin: 20px 0 0; }
+    .rag-box .field-hint { margin: 0 0 12px; }
+    .rag-upload-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .rag-upload-row input[type="file"] { font-size: 13.5px; max-width: 100%; }
+    .rag-actions { display: flex; gap: 8px; }
+    .rag-actions #uploadDocBtn { flex: 1; }
+    .rag-doc-list { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
+    .rag-doc-item { font-size: 13.5px; background: var(--surface-subtle); padding: 7px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); overflow-wrap: anywhere; }
+    .rag-empty { font-size: 13.5px; color: var(--ink-muted); }
+
+    /* Result */
+    .plat-output-card { display: flex; flex-direction: column; }
+    .plat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .plat-shell .plat-toolbar .plat-section-title { margin: 0; }
+    .plat-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .plat-mini-btn { cursor: pointer; }
+    .plat-mini-btn:disabled { cursor: not-allowed; }
+    .plat-thread { flex: 1; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; max-height: calc(60vh / var(--ui-size, 1)); padding-right: 4px; }
+    .plat-empty { margin: auto; }
+    .plat-msg { word-break: break-word; }
+    .plat-msg.user { white-space: pre-wrap; }
+    .plat-msg.assistant { color: var(--ink); }
+    .orch-trace { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .plat-shell .orch-chip { font: 600 14px/1 var(--font-sans); padding: 6px 10px; border-radius: 999px; background: var(--navy-soft); color: color-mix(in srgb, var(--navy-lip) var(--ink-keep, 100%), #fff); }
+    .plat-shell .orch-chip.tool { background: var(--surface-subtle); color: var(--ink-soft); }
+    .plat-table { margin: 10px 0; }
+
+    /* Python check and timing check under a result */
+    .verify-box { margin-top: 14px; border: 1px solid rgba(30, 122, 76, 0.3); background: rgba(30, 122, 76, 0.05); border-radius: var(--radius-md); padding: 12px 14px; font-size: 14px; }
+    .verify-box.warn { border-color: var(--bd-f5d08a, #f5d08a); background: var(--bg-fffaeb, #fffaeb); }
+    .verify-head { font-weight: 600; color: color-mix(in srgb, var(--emerald) var(--ink-keep, 100%), #fff); margin-bottom: 6px; }
+    .verify-box.warn .verify-head { color: var(--fg-93370d, #93370d); }
     .verify-box table { width: 100%; border-collapse: collapse; }
-    .verify-box td { padding: 3px 6px; border-top: 1px solid rgba(0,0,0,0.06); vertical-align: top; }
+    .verify-box td { padding: 4px 6px; border-top: 1px solid var(--border); vertical-align: top; }
     .verify-box td:last-child { font-weight: 600; white-space: nowrap; text-align: right; }
-    .verify-box details summary { cursor: pointer; color: var(--ink-soft); margin-top: 4px; }
-    .timing-chip { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e7f6ec; color: #166534; }
-    .timing-chip.bad { background: #fdecea; color: #b42318; }
-    /* One-click refine */
-    .refine-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-    .refine-bar.hidden { display: none; }
+    .verify-box details summary { cursor: pointer; color: color-mix(in srgb, var(--navy) var(--ink-keep, 100%), #fff); margin-top: 4px; }
+    .timing-chip { display: inline-block; margin-top: 12px; padding: 5px 12px; border-radius: 999px; font: 600 13.5px/1.3 var(--font-sans); background: rgba(30, 122, 76, 0.08); color: color-mix(in srgb, var(--emerald) var(--ink-keep, 100%), #fff); }
+    .timing-chip.bad { background: var(--bg-fef3f2, #fef3f2); color: color-mix(in srgb, var(--danger) var(--ink-keep, 100%), #fff); }
+
+    /* Composer, suggestions and refine chips */
+    .plat-composer { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .plat-composer-row { display: flex; gap: 10px; }
+    .plat-composer-row .plat-input { flex: 1; }
+    .plat-send-btn { cursor: pointer; }
+    .plat-send-btn:disabled { cursor: not-allowed; }
+    .quick-tasks-wrap, .refine-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .plat-shell .quick-tasks-label { font: 600 13.5px/1.2 var(--font-sans); color: var(--ink-muted); margin-right: 4px; }
+    .quick-chip { cursor: pointer; }
+
+    /* Download menu */
+    .dl-wrap { position: relative; display: inline-block; }
+    .dl-menu { position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-float); min-width: 200px; padding: 6px; z-index: 40; display: flex; flex-direction: column; gap: 2px; }
+    .dl-option { text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: var(--radius-sm); font: 400 14.5px/1.3 var(--font-sans); color: var(--ink); cursor: pointer; }
+    .dl-option:hover, .dl-option:focus-visible { background: var(--surface-subtle); color: color-mix(in srgb, var(--navy) var(--ink-keep, 100%), #fff); }
+
     /* Present (projector) mode */
-    .present-overlay { position: fixed; inset: 0; z-index: 200; background: #fff; overflow: auto; padding: 48px 7vw 80px; }
-    .present-overlay.hidden { display: none; }
-    .present-body { font-size: var(--present-size, 24px); line-height: 1.5; color: #111; max-width: 1400px; margin: 0 auto; }
+    .present-overlay { position: fixed; inset: 0; z-index: 200; background: var(--bg); overflow: auto; padding: 56px calc(7vw / var(--ui-size, 1)) 88px; }
+    .present-body { font-size: var(--present-size, 24px); line-height: 1.55; color: var(--ink); max-width: 1400px; margin: 0 auto; background: var(--surface); padding: 44px 52px; border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-float); }
     .present-body .plat-table { font-size: 0.85em; }
     .present-bar { position: fixed; top: 12px; right: 16px; display: flex; gap: 8px; z-index: 201; }
-    .present-bar button { border: 1px solid var(--border-strong); background: var(--surface); border-radius: 10px; padding: 8px 14px; font-size: 15px; cursor: pointer; }
-    .plat-grid {
-      display: grid;
-      grid-template-columns: 330px 1fr;
-      gap: 22px;
-      align-items: start;
-      flex: 1;
-    }
-    @media (max-width: 940px) {
-      .plat-grid { grid-template-columns: 1fr; }
-    }
-    .plat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px;
-      box-shadow: var(--shadow-soft);
-    }
-    .plat-section-title {
-      font-size: 13px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--navy);
-      margin-bottom: 10px;
-    }
-    .agent-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin-bottom: 18px;
-    }
-    .agent-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      text-align: left;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      border-radius: 11px;
-      padding: 9px 11px;
-      cursor: pointer;
-      font-family: var(--font-sans);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .agent-pill:hover { border-color: var(--navy); }
-    .agent-pill.active {
-      background: var(--navy);
-      border-color: var(--navy);
-      color: #fff;
-    }
-    .agent-pill-name { font-size: 13px; font-weight: 600; display: block; }
-    .agent-pill-desc { font-size: 11.5px; opacity: 0.78; display: block; margin-top: 2px; }
-    .agent-badge {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(184, 137, 51, 0.16);
-      color: var(--gold);
-      flex-shrink: 0;
-    }
-    .agent-pill.active .agent-badge {
-      background: rgba(255, 255, 255, 0.2);
-      color: #fff;
-    }
-    .rag-box {
-      border-top: 1px solid var(--border);
-      padding-top: 14px;
-    }
-    .rag-upload-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .rag-doc-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 140px;
-      overflow-y: auto;
-    }
-    .rag-doc-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      background: var(--surface-subtle);
-      padding: 6px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .plat-output-card {
-      display: flex;
-      flex-direction: column;
-      min-height: 580px;
-    }
-    .plat-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-    .plat-mini-btn {
-      border: 1px solid var(--border-strong);
-      background: var(--surface-subtle);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .plat-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .plat-thread {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      max-height: 56vh;
-      padding-right: 4px;
-    }
-    .plat-empty {
-      margin: auto;
-      text-align: center;
-      max-width: 480px;
-      color: var(--ink-muted);
-      font-size: 14px;
-      padding: 36px 16px;
-    }
-    .plat-msg {
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 13.8px;
-      line-height: 1.6;
-      word-break: break-word;
-    }
-    .plat-msg.user {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      color: var(--ink-soft);
-      white-space: pre-wrap;
-    }
-    .plat-msg.assistant {
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      color: var(--ink);
-    }
-    .plat-msg.error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-    }
-    .orch-trace {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed var(--border-strong);
-    }
-    .orch-chip {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(30, 58, 95, 0.08);
-      color: var(--navy);
-    }
-    .orch-chip.tool {
-      background: var(--gold-soft);
-      color: #8a6219;
-    }
-    .plat-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 10px 0;
-      font-size: 12.8px;
-      background: var(--surface);
-    }
-    .plat-table th, .plat-table td {
-      border: 1px solid var(--border-strong);
-      padding: 7px 9px;
-      text-align: left;
-      vertical-align: top;
-    }
-    .plat-table th {
-      background: var(--surface-subtle);
-      color: var(--navy);
-      font-weight: 600;
-    }
-    .plat-composer {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .plat-composer-row {
-      display: flex;
-      gap: 10px;
-    }
-    .plat-send-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 0 20px;
-      background: var(--navy);
-      color: #fff;
-      font-weight: 600;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-    .plat-send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .nav-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .quick-tasks-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .quick-tasks-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      margin-right: 2px;
-    }
-    .quick-chip {
-      border: 1px solid var(--border-strong);
-      background: var(--surface-subtle);
-      color: var(--navy);
-      font-size: 11.5px;
-      font-weight: 500;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      font-family: var(--font-sans);
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-    .quick-chip:hover {
-      background: var(--navy);
-      color: #fff;
-      border-color: var(--navy);
-    }
-    .saved-item {
-      border: 1px solid var(--border);
-      background: var(--bg);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .saved-item-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 3px;
-    }
-    .saved-item-meta {
-      font-size: 11.5px;
-      color: var(--ink-muted);
-      margin-bottom: 8px;
-    }
-    .saved-item-actions {
-      display: flex;
-      gap: 6px;
-    }
-    .dl-wrap {
-      position: relative;
-      display: inline-block;
-    }
-    .dl-menu {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      box-shadow: var(--shadow-float);
-      min-width: 185px;
-      padding: 6px;
-      z-index: 40;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .dl-option {
-      text-align: left;
-      border: none;
-      background: transparent;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink);
-      cursor: pointer;
-    }
-    .dl-option:hover {
-      background: var(--surface-subtle);
-      color: var(--navy);
-    }
+    .present-bar button { border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); border-radius: var(--radius-sm); padding: 8px 14px; font: 600 13.5px/1 var(--font-sans); cursor: pointer; transition: background-color 0.12s; }
+    .present-bar button:hover { background: var(--surface-subtle); }
   </style>
 </head>
 <body>
-  <div class="plat-shell">
-    {% call site_nav("platform") %}
+  {% call site_nav("platform") %}
         <button class="nav-btn subtle" id="resetPlatBtn" type="button">Start over</button>
     {% endcall %}
+  <div class="plat-shell">
 
-    <section class="plat-header" data-examples="platform">
-      <p class="plat-kicker">Prepare · Teaching Assistant</p>
-      <h1 class="plat-title">Teaching Assistant</h1>
-      <p class="plat-sub">
-        Fill in your class details, pick what you need, and click a suggestion or type your own request. You can then refine, present or download the result.
-      </p>
+    <section class="plat-header page-band">
+      <div class="page-words" data-examples="platform">
+        <h1 class="plat-title">Teaching Assistant</h1>
+        <p class="plat-sub">Case studies, activities, assignments and worked problems.</p>
+      </div>
+      {{ page_story("platform") }}
     </section>
 
-    <!-- Programme Context Bar -->
+    <!-- Class context -->
     <section class="ctx-bar" aria-label="Your class">
-      <div class="ctx-field">
-        <label for="progSelect">Programme</label>
-        <select class="plat-select" id="progSelect">
-          <option value="MBA" selected>MBA</option>
-        </select>
+      <div class="ctx-main">
+        <div class="ctx-field">
+          <label for="progSelect">Programme</label>
+          <select class="plat-select" id="progSelect">
+            <option value="MBA" selected>MBA</option>
+          </select>
+        </div>
+        <div class="ctx-field">
+          <label for="subjInput">Subject</label>
+          <input class="plat-input" id="subjInput" type="text" placeholder="e.g. Financial Accounting" />
+        </div>
+        <div class="ctx-field">
+          <label for="topicInput">Topic</label>
+          <input class="plat-input" id="topicInput" type="text" placeholder="e.g. Market segmentation" />
+        </div>
       </div>
-      <div class="ctx-field">
-        <label for="subjInput">Subject</label>
-        <input class="plat-input" id="subjInput" type="text" placeholder="e.g. Financial Accounting" />
-      </div>
-      <div class="ctx-field">
-        <label for="unitInput">Unit</label>
-        <input class="plat-input" id="unitInput" type="text" placeholder="e.g. Unit 2" />
-      </div>
-      <div class="ctx-field">
-        <label for="topicInput">Topic</label>
-        <input class="plat-input" id="topicInput" type="text" placeholder="e.g. Market Segmentation" />
-      </div>
-      <div class="ctx-field">
-        <label for="durationInput">Minutes</label>
-        <input class="plat-input" id="durationInput" type="number" min="10" max="600" step="5" placeholder="e.g. 60" />
-      </div>
-      <div class="ctx-field">
-        <label for="classSizeInput">Class size</label>
-        <input class="plat-input" id="classSizeInput" type="number" min="1" max="500" placeholder="e.g. 40" />
-      </div>
-      <label class="ctx-toggle">
-        <input type="checkbox" id="indianToggle" checked />
-        <span title="Use Indian companies and ₹ in examples">Indian examples (₹)</span>
-      </label>
+      <details class="more-options">
+        <summary>Class details</summary>
+        <div class="ctx-extra">
+          <div class="ctx-field">
+            <label for="unitInput">Unit</label>
+            <input class="plat-input" id="unitInput" type="text" placeholder="e.g. Unit 2" />
+          </div>
+          <div class="ctx-field">
+            <label for="durationInput">Class length (minutes)</label>
+            <input class="plat-input" id="durationInput" type="number" min="10" max="600" step="5" placeholder="e.g. 60" />
+          </div>
+          <div class="ctx-field">
+            <label for="classSizeInput">Class size</label>
+            <input class="plat-input" id="classSizeInput" type="number" min="1" max="500" placeholder="e.g. 40" />
+          </div>
+          <label class="ctx-toggle" title="Use Indian companies and ₹ in examples">
+            <input type="checkbox" id="indianToggle" checked />
+            <span>Indian examples (₹)</span>
+          </label>
+        </div>
+      </details>
     </section>
 
     <div class="plat-grid">
-      <!-- Left: Agent Orchestrator Selector + Knowledge Base (RAG) -->
+      <!-- Left: task picker + your documents -->
       <aside class="plat-card">
-        <div class="plat-section-title">1. What do you need?</div>
+        <div class="plat-section-title">What do you need?</div>
         {% set TASKS = {
-          "case_study_finder": ["Find a case study", "Real companies, with source links"],
-          "pedagogy_designer": ["Plan a class activity", "Role-play, game, debate or simulation"],
-          "assignment_designer": ["Design an assignment", "Hard to copy, with rubric and viva"],
-          "course_planner": ["Make a lesson plan", "Timed session or a full unit"],
-          "qt_teaching_agent": ["Solve or explain a maths problem", "Every number checked by Python"],
-          "research_assistant": ["Literature review", "Real research papers and gaps"],
+          "case_study_finder": ["Find a case study", "Real companies, with sources"],
+          "pedagogy_designer": ["Plan a class activity", "Role-play, game or debate"],
+          "assignment_designer": ["Design an assignment", "Hard to copy, with rubric"],
+          "course_planner": ["Make a lesson plan", "One session or a unit"],
+          "qt_teaching_agent": ["Solve a maths problem", "Numbers checked by Python"],
+          "research_assistant": ["Literature review", "Real papers and gaps"],
         } %}
         <div class="agent-list" id="agentList">
           <button class="agent-pill active" type="button" data-agent="auto">
             <div>
-              <span class="agent-pill-name">Anything – the assistant decides</span>
-              <span class="agent-pill-desc">Just type what you need</span>
+              <span class="agent-pill-name">Anything</span>
+              <span class="agent-pill-desc">Just describe it</span>
             </div>
           </button>
           {% for agent in agents %}
@@ -515,53 +183,51 @@
           </button>
           {% endfor %}
         </div>
-        <div class="rag-box">
-          <div class="plat-section-title">2. Your documents <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-muted);">(optional)</span></div>
-          <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 8px;line-height:1.45;">Upload your syllabus or notes (PDF or text) and answers will follow them.</p>
+        <details class="more-options rag-box">
+          <summary>Use your documents</summary>
+          <span class="field-hint">Upload a syllabus or notes (PDF or text) and answers will follow them.</span>
           <div class="rag-upload-row">
-            <select class="plat-select" id="docTypeSelect">
+            <select class="plat-select" id="docTypeSelect" aria-label="Document type">
               <option value="syllabus">Syllabus</option>
               <option value="reference">Textbook or notes</option>
-              <option value="template">College format / template</option>
+              <option value="template">College template</option>
             </select>
-            <input id="ragFileInput" type="file" accept=".pdf,.txt,.md" style="font-size:12px;" />
-            <div style="display:flex;gap:8px;">
-              <button class="plat-mini-btn" id="uploadDocBtn" type="button" style="flex:1;">Upload</button>
+            <input id="ragFileInput" type="file" accept=".pdf,.txt,.md" aria-label="Choose a file" />
+            <div class="rag-actions">
+              <button class="plat-mini-btn" id="uploadDocBtn" type="button">Upload</button>
               <button class="plat-mini-btn" id="clearRagBtn" type="button">Clear</button>
             </div>
           </div>
           <div class="rag-doc-list" id="ragDocList">
-            <div style="font-size:12px;color:var(--ink-muted);">No documents uploaded yet.</div>
+            <div class="rag-empty">No documents yet.</div>
           </div>
-        </div>
+        </details>
       </aside>
 
-      <!-- Right: Faculty Review & Final Output -->
+      <!-- Right: result -->
       <section class="plat-card plat-output-card">
         <div class="plat-toolbar">
-          <span class="plat-section-title" style="margin-bottom:0;">Result</span>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="plat-mini-btn" id="sendCiaBtn" type="button" disabled title="Open the Question Paper tool with this result as your notes">Make a question paper</button>
-            <button class="plat-mini-btn" id="presentBtn" type="button" disabled title="Show this output full-screen in large text for the classroom projector">Present</button>
+          <span class="plat-section-title">Result</span>
+          <div class="plat-actions">
+            <button class="plat-mini-btn" id="presentBtn" type="button" disabled title="Show full-screen in large text for the projector">Present</button>
             <button class="plat-mini-btn" id="copyBtn" type="button" disabled>Copy</button>
             <div class="dl-wrap">
               <button class="plat-mini-btn" id="downloadMenuBtn" type="button" disabled>Download ▾</button>
               <div class="dl-menu hidden" id="downloadMenu">
                 <button class="dl-option" type="button" data-fmt="docx">Word (.docx)</button>
-                <button class="dl-option" type="button" data-fmt="pptx">PowerPoint slides (.pptx)</button>
+                <button class="dl-option" type="button" data-fmt="pptx">PowerPoint (.pptx)</button>
                 <button class="dl-option" type="button" data-fmt="pdf">PDF (.pdf)</button>
-                <button class="dl-option" type="button" data-fmt="xlsx">Excel – tables only (.xlsx)</button>
+                <button class="dl-option" type="button" data-fmt="xlsx">Excel, tables only (.xlsx)</button>
               </div>
             </div>
+            <button class="plat-mini-btn" id="sendCiaBtn" type="button" disabled title="Open the Question Paper tool with this result as your notes">Make question paper</button>
           </div>
         </div>
 
         <div class="plat-thread" id="platThread">
           <div class="plat-empty" id="platEmpty">
             <strong>Ready when you are</strong>
-            1. Fill in your programme, subject and topic above.<br>
-            2. Pick what you need on the left.<br>
-            3. Click a suggestion below, or type your own request and click <em>Run</em>.
+            Add a subject and topic, then pick a suggestion or type a request.
           </div>
         </div>
 
@@ -572,9 +238,9 @@
           <div class="plat-composer-row">
             <input
               class="plat-input"
-              id="platInput"
+              id="platInput" aria-label="Type your request"
               type="text"
-              placeholder="Type your request, e.g. “Find a case study on a product that failed in India”"
+              placeholder="Type a request, e.g. a case study on a failed product in India"
               autocomplete="off"
               required
             />
@@ -626,44 +292,44 @@
 
       const QUICK_TASKS = {
         auto: [
-          { label: "Find Indian Case Study", prompt: "Find 3 real-world Indian business case studies for this topic with verifiable source links." },
-          { label: "60-Min Active Class", prompt: "Design 3 experiential teaching methods for a 60-minute class on this topic." },
-          { label: "Anti-Copy Assignment", prompt: "Create an anti-copy-paste field assignment with rubric and viva questions." },
-          { label: "Session Lesson Plan", prompt: "Generate a complete 60-minute syllabus-mapped lesson plan with time allocation." },
+          { label: "Indian case study", prompt: "Find 3 real-world Indian business case studies for this topic with verifiable source links." },
+          { label: "Active class", prompt: "Design 3 experiential teaching methods for a 60-minute class on this topic." },
+          { label: "Assignment", prompt: "Create an anti-copy-paste field assignment with rubric and viva questions." },
+          { label: "Lesson plan", prompt: "Generate a complete 60-minute syllabus-mapped lesson plan with time allocation." },
         ],
         case_study_finder: [
-          { label: "3 Failed Product Cases", prompt: "Find 3 real-world cases of products that failed in the market due to poor strategy." },
-          { label: "Indian Brand Turnaround", prompt: "Find an Indian company that successfully repositioned its brand and expand all 9 sections." },
-          { label: "Discussion Plan", prompt: "Generate a classroom discussion plan and student questions for the top case." },
+          { label: "Failed products", prompt: "Find 3 real-world cases of products that failed in the market due to poor strategy." },
+          { label: "Brand turnaround", prompt: "Find an Indian company that successfully repositioned its brand and expand all 9 sections." },
+          { label: "Discussion plan", prompt: "Generate a classroom discussion plan and student questions for the top case." },
         ],
         pedagogy_designer: [
-          { label: "3 Teaching Methods", prompt: "Suggest 3 distinct active teaching methods (role-play, simulation, debate) for a 60-minute class." },
-          { label: "Classroom Simulation", prompt: "Design a ready-to-run classroom decision-making simulation for 40 students." },
+          { label: "3 teaching methods", prompt: "Suggest 3 distinct active teaching methods (role-play, simulation, debate) for a 60-minute class." },
+          { label: "Class simulation", prompt: "Design a ready-to-run classroom decision-making simulation for 40 students." },
         ],
         assignment_designer: [
-          { label: "Local Business Visit", prompt: "Design a local business observation assignment with individualized variations and rubric." },
-          { label: "Field Interview Task", prompt: "Create a field research assignment requiring 10 customer interviews and viva questions." },
-          { label: "Unique Task Per Student", prompt: "Design an anti-copy field assignment with a different variation for every student in my class (one row per student), plus rubric, viva questions, permitted AI use and faculty reference notes." },
+          { label: "Business visit", prompt: "Design a local business observation assignment with individualized variations and rubric." },
+          { label: "Field interviews", prompt: "Create a field research assignment requiring 10 customer interviews and viva questions." },
+          { label: "One task per student", prompt: "Design an anti-copy field assignment with a different variation for every student in my class (one row per student), plus rubric, viva questions, permitted AI use and faculty reference notes." },
         ],
         course_planner: [
-          { label: "60-Min Lesson Plan", prompt: "Create a complete 60-minute single-session lesson plan with exact segment timings." },
-          { label: "4-Session Unit Plan", prompt: "Generate a 4-session unit plan mapped to Course Outcomes and assessments." },
+          { label: "60-min lesson", prompt: "Create a complete 60-minute single-session lesson plan with exact segment timings." },
+          { label: "4-session unit", prompt: "Generate a 4-session unit plan mapped to Course Outcomes and assessments." },
         ],
         qt_teaching_agent: [
-          { label: "Worked Business Problem", prompt: "Explain this QT concept with a concrete business problem, full numbers, and managerial decision." },
-          { label: "Step-by-Step Solver", prompt: "Provide the formula, step-by-step algorithm, Excel tip, and business interpretation." },
-          { label: "LP: Furniture Example", prompt: "Explain Linear Programming with a furniture company making chairs and tables: formulate the objective and constraints with numbers, solve it, and explain the optimal production mix." },
-          { label: "Transportation Problem", prompt: "Explain the transportation problem with a 3-warehouse, 3-city Indian distribution example: set it up with numbers, find the minimum-cost plan and interpret it for a logistics manager." },
+          { label: "Worked problem", prompt: "Explain this QT concept with a concrete business problem, full numbers, and managerial decision." },
+          { label: "Step by step", prompt: "Provide the formula, step-by-step algorithm, Excel tip, and business interpretation." },
+          { label: "Linear programming", prompt: "Explain Linear Programming with a furniture company making chairs and tables: formulate the objective and constraints with numbers, solve it, and explain the optimal production mix." },
+          { label: "Transport problem", prompt: "Explain the transportation problem with a 3-warehouse, 3-city Indian distribution example: set it up with numbers, find the minimum-cost plan and interpret it for a logistics manager." },
         ],
         research_assistant: [
-          { label: "Literature Matrix", prompt: "Find 5 academic papers on this topic and organize them into a Literature Review Matrix with gaps." },
+          { label: "Literature matrix", prompt: "Find 5 academic papers on this topic and organize them into a Literature Review Matrix with gaps." },
         ],
       };
 
       function renderQuickTasks() {
         const tasks = QUICK_TASKS[selectedAgent] || QUICK_TASKS.auto;
         quickTasksBar.innerHTML =
-          '<span class="quick-tasks-label">Suggestions:</span>' +
+          '<span class="quick-tasks-label">Try:</span>' +
           tasks
             .map((t, i) => `<button class="quick-chip" type="button" data-qidx="${i}">${t.label}</button>`)
             .join("");
@@ -699,12 +365,13 @@
 
       function renderRagDocs(docs) {
         if (!docs || !docs.length) {
-          ragDocList.innerHTML = '<div style="font-size:12px;color:var(--ink-muted);">No documents uploaded yet.</div>';
+          ragDocList.innerHTML = '<div class="rag-empty">No documents yet.</div>';
           return;
         }
         ragDocList.innerHTML = docs
-          .map((d) => `<div class="rag-doc-item"><span>${d.name}</span><span style="color:var(--ink-muted);">${d.chunks} chunks</span></div>`)
+          .map((d) => `<div class="rag-doc-item">${escapeHtml(String(d.name))}</div>`)
           .join("");
+        ragDocList.closest("details").open = true; // keep documents in use visible
       }
 
       fetch("/api/platform/kb")
@@ -719,7 +386,7 @@
         fd.append("file", file);
         fd.append("doc_type", docTypeSelect.value);
         uploadDocBtn.disabled = true;
-        uploadDocBtn.textContent = "Indexing...";
+        uploadDocBtn.textContent = "Uploading...";
         try {
           const resp = await fetch("/api/platform/kb", { method: "POST", body: fd });
           const data = await resp.json();
@@ -728,7 +395,7 @@
           ragFileInput.value = "";
         } finally {
           uploadDocBtn.disabled = false;
-          uploadDocBtn.textContent = "Upload to RAG";
+          uploadDocBtn.textContent = "Upload";
         }
       });
 
@@ -778,7 +445,7 @@
               html += "<hr style='border:none;border-top:1px solid var(--border);margin:10px 0;'>";
             } else if (heading) {
               const size = [0, 1.25, 1.15, 1.05, 1, 1, 1][heading[1].length];
-              html += `<div style="font-weight:700;color:var(--navy);font-size:${size}em;margin:10px 0 4px;">${inline(heading[2].replace(/\*\*/g, ""))}</div>`;
+              html += `<div style="font-weight:700;color:color-mix(in srgb, var(--navy) var(--ink-keep, 100%), #fff);font-size:${size}em;margin:10px 0 4px;">${inline(heading[2].replace(/\*\*/g, ""))}</div>`;
             } else if (/^[-*•]\s+/.test(line)) {
               html += `<div style="margin:0 0 3px 14px;text-indent:-12px;">• ${inline(line.replace(/^[-*•]\s+/, ""))}</div>`;
             } else {
@@ -906,12 +573,12 @@
       });
 
       const REFINE = [
-        { label: "Make it shorter", prompt: "Make the whole answer shorter and crisper. Keep the same structure and the key points." },
-        { label: "Use Indian companies", prompt: "Redo this using Indian companies, Indian market examples and ₹ (lakh / crore). Keep the same structure." },
-        { label: "Simpler (for UG / BBA)", prompt: "Rewrite this for undergraduate BBA students: simpler language, more basic examples, same structure." },
+        { label: "Shorter", prompt: "Make the whole answer shorter and crisper. Keep the same structure and the key points." },
+        { label: "Indian examples", prompt: "Redo this using Indian companies, Indian market examples and ₹ (lakh / crore). Keep the same structure." },
+        { label: "Simpler (UG)", prompt: "Rewrite this for undergraduate BBA students: simpler language, more basic examples, same structure." },
         { label: "More detail", prompt: "Expand this with more detail, examples and step-by-step guidance for the faculty. Keep the same structure." },
-        { label: "Fit my class length", prompt: "Adjust everything to fit the class duration and class size in my context. Timings must add up exactly." },
-        { label: "Give another version", prompt: "Give me a different version of this with fresh examples, keeping the same structure." },
+        { label: "Fit class length", prompt: "Adjust everything to fit the class duration and class size in my context. Timings must add up exactly." },
+        { label: "Another version", prompt: "Give me a different version of this with fresh examples, keeping the same structure." },
       ];
       const refineBar = document.getElementById("refineBar");
       refineBar.innerHTML = '<span class="quick-tasks-label">Refine:</span>' +
@@ -1071,11 +738,11 @@
       function downloadPdfOutput() {
         if (!lastReply || !window.jspdf || !window.jspdf.jsPDF) return;
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ unit: "pt", format: "a4" });
+        const doc = (window.SterlingPDF && SterlingPDF.create()) || new jsPDF({ unit: "pt", format: "a4" }); // page size from My settings
         const margin = 42;
         const maxWidth = doc.internal.pageSize.getWidth() - margin * 2;
         const pageHeight = doc.internal.pageSize.getHeight();
-        let y = margin;
+        let y = window.SterlingPDF ? SterlingPDF.letterhead(doc, { minY: margin, margin }) : margin;
 
         doc.setFont("times", "bold");
         doc.setFontSize(13);
@@ -1096,6 +763,7 @@
             y += 15;
           }
         }
+        if (window.SterlingPDF) SterlingPDF.finish(doc, { margin });
         doc.save("faculty-platform-output.pdf");
       }
 

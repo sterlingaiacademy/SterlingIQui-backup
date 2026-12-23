@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import threading
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
@@ -23,6 +24,7 @@ from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
+from platform_core.pptx_exporter import add_logo, footer_label, style_palette
 from platform_core.tools import academic_search
 
 try:  # Pillow gives real font metrics; without it we fall back to an estimate.
@@ -47,6 +49,14 @@ MUTED = RGBColor(115, 118, 128)
 CREAM = RGBColor(248, 247, 243)
 WHITE = RGBColor(255, 255, 255)
 BORDER = RGBColor(218, 213, 204)
+ACCENT_ON_DARK = GOLD  # accent bars on the dark title slide
+
+# Export style (theme colours, logo, footer). build_slides_pptx_bytes(style=...) swaps the palette
+# above for the duration of one build (under a lock) so the drawing code stays unchanged.
+_THEMED = ("NAVY", "NAVY_DARK", "NAVY_LIGHT", "GOLD", "GOLD_DARK", "GOLD_LIGHT", "CREAM", "BORDER",
+           "INK", "MUTED", "ACCENT_ON_DARK", "_STYLE")
+_STYLE: Dict[str, Any] = {}
+_STYLE_LOCK = threading.RLock()
 
 # Fonts that exist on Windows and macOS, so what we measure is what renders.
 BODY_FONT = "Arial"
@@ -559,7 +569,7 @@ def _make_bullet(p, pt: float) -> None:
     pPr.set("marL", str(indent))
     pPr.set("indent", str(-indent))
     bu_clr = pPr.makeelement(qn("a:buClr"), {})
-    clr = bu_clr.makeelement(qn("a:srgbClr"), {"val": "B88933"})
+    clr = bu_clr.makeelement(qn("a:srgbClr"), {"val": str(GOLD)})
     bu_clr.append(clr)
     pPr.append(bu_clr)
     pPr.append(pPr.makeelement(qn("a:buFont"), {"typeface": BODY_FONT}))
@@ -938,9 +948,13 @@ def _add_header(slide, title: str) -> None:
 
 def _add_footer(slide, deck_title: str, number: int) -> None:
     label = deck_title if len(deck_title) <= 90 else deck_title[:87] + "…"
-    tf = _textbox(slide, X0, 7.0, CW - 1.0, 0.3)
-    _add_par(tf, True, f"STERLING IQ  ·  {label}", 10, MUTED)
-    tf = _textbox(slide, SLIDE_W - X0 - 1.0, 7.0, 1.0, 0.3)
+    right = SLIDE_W - X0  # page number's right edge; moves left of the logo when there is one
+    logo = _STYLE.get("logo_png")
+    if logo:
+        right = add_logo(slide, logo, SLIDE_W - X0 - 1.5, 6.98, 1.5, 0.34, align="right") - 0.15
+    tf = _textbox(slide, X0, 7.0, max(4.0, right - 1.0 - X0), 0.3)
+    _add_par(tf, True, f"{footer_label(_STYLE, 'STERLING IQ')}  ·  {label}", 10, MUTED)
+    tf = _textbox(slide, right - 1.0, 7.0, 1.0, 0.3)
     _add_par(tf, True, str(number), 10, MUTED, align=PP_ALIGN.RIGHT)
 
 
@@ -968,7 +982,27 @@ def _set_notes(slide, s: Dict[str, Any], continued: bool) -> None:
 # Public: build the PPTX
 # ---------------------------------------------------------------------------
 
-def build_slides_pptx_bytes(deck: Dict[str, Any]) -> bytes:
+def build_slides_pptx_bytes(deck: Dict[str, Any], style: Optional[Dict[str, Any]] = None) -> bytes:
+    """`style` = {"theme", "logo_png", "footer_text", "college", "color"} (see app._pptx_style):
+    theme colours, logo and footer. Content layout and text fitting are the same either way."""
+    pal = style_palette(style)
+    with _STYLE_LOCK:
+        saved = {k: globals()[k] for k in _THEMED}
+        try:
+            if pal:
+                globals().update({
+                    "NAVY": pal["title_bg"], "NAVY_DARK": pal["title_bg_dark"], "NAVY_LIGHT": pal["title_bg_light"],
+                    "GOLD": pal["accent"], "GOLD_DARK": pal["accent_dark"], "GOLD_LIGHT": pal["accent_light"],
+                    "CREAM": pal["bg"], "BORDER": pal["border"], "INK": pal["ink"], "MUTED": pal["muted"],
+                    "ACCENT_ON_DARK": pal["accent_on_dark"],
+                })
+            globals()["_STYLE"] = dict(style or {})
+            return _build_slides(deck)
+        finally:
+            globals().update(saved)
+
+
+def _build_slides(deck: Dict[str, Any]) -> bytes:
     deck = normalize_deck(deck)
     prs = Presentation()
     prs.slide_width = Inches(SLIDE_W)
@@ -980,13 +1014,17 @@ def build_slides_pptx_bytes(deck: Dict[str, Any]) -> bytes:
     t_slide = prs.slides.add_slide(blank)
     _set_bg(t_slide, NAVY)
     _rect(t_slide, 10.6, 0, SLIDE_W - 10.6, SLIDE_H, NAVY_DARK)
-    _rect(t_slide, 10.52, 0, 0.08, SLIDE_H, GOLD)
-    _rect(t_slide, 0.9, 2.0, 1.6, 0.08, GOLD)
+    _rect(t_slide, 10.52, 0, 0.08, SLIDE_H, ACCENT_ON_DARK)
+    _rect(t_slide, 0.9, 2.0, 1.6, 0.08, ACCENT_ON_DARK)
+    add_logo(t_slide, _STYLE.get("logo_png"), 0.9, 0.7, 2.6, 0.85, plate=True)
     pt = _fit_title(deck_title, 9.2, 44, 28, 2.1)
     tf = _textbox(t_slide, 0.9, 2.25, 9.2, 2.2)
     _add_par(tf, True, deck_title, pt, WHITE, face=HEAD_FONT, bold=True)
     tf = _textbox(t_slide, 0.9, 4.6, 9.2, 1.0)
     _add_par(tf, True, deck["deck_subtitle"] or "STERLING IQ · Faculty Presentation", 18, RGBColor(225, 220, 210))
+    if _STYLE.get("college"):
+        tf = _textbox(t_slide, 0.9, 6.55, 9.2, 0.45)
+        _add_par(tf, True, _STYLE["college"], 14, RGBColor(225, 220, 210))
 
     # Content slides (with continuation slides for overflow)
     sources = list(deck["slides"])

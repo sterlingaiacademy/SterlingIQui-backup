@@ -20,6 +20,8 @@
     evaluator: { label: "Answer Sheet Marking", url: "/answer-evaluator" },
     batch: { label: "Class Marking", url: "/answer-evaluator" },
     feedback: { label: "Assignment Feedback", url: "/feedback-automation" },
+    rubric: { label: "Rubric Builder", url: "/rubric-builder" },
+    references: { label: "References", url: "/references" },
   };
 
   let dbPromise = null;
@@ -129,6 +131,7 @@
       }),
     });
     if (!entry.quiet) showToast(resp.created ? "Saved to My Work" : "Updated in My Work");
+    if (!entry.quiet) window.dispatchEvent(new CustomEvent("sterling:saved", { detail: { id: resp.id || id, tool: entry.tool, title: entry.title } }));
     return resp.id || id;
   }
 

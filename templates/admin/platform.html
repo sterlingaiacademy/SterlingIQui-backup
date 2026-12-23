@@ -1,25 +1,22 @@
 <!DOCTYPE html>
 {% from "_site_nav.html" import site_nav %}
-<html lang="en">
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f0" />
   <title>Platform admin — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
-  <style>body { overflow-y: auto; }</style>
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026121810') }}" />
 </head>
 <body>
   {{ site_nav("platform-admin") }}
   <main class="adm" id="main">
-    <div class="adm-head">
-      <div>
-        <p class="adm-kicker">Platform admin</p>
+    <div class="adm-head page-band">
+      <div class="page-words">
         <h1 class="adm-title">Colleges on STERLING IQ</h1>
-        <p class="adm-sub">Create a workspace for each college, invite its admin, and pause a college if needed. Each college's data is kept separate from every other college.</p>
+        <p class="adm-sub">Add colleges and invite their admins.</p>
       </div>
       <div class="adm-stats">
         <div class="adm-stat"><b>{{ colleges|length }}</b><span>Colleges</span></div>
@@ -38,12 +35,12 @@
       <div>
         <section class="adm-card">
           <h2>Add a college</h2>
-          <p class="adm-hint">Creates the college's private workspace and emails its admin an invitation link (valid 7 days).</p>
+          <p class="adm-hint">Emails its admin an invitation link, valid for 7 days.</p>
           <form method="post" action="{{ url_for('platform_admin.create_college') }}" class="adm-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <label>College name<input type="text" name="name" required placeholder="e.g. St. Xavier's College of Commerce" /></label>
             <label>College admin's email<input type="email" name="admin_email" required placeholder="principal@college.edu.in" /></label>
-            <label>Allowed email domains <span class="adm-help">optional</span><input type="text" name="allowed_email_domains" placeholder="e.g. xaviers.edu.in" /><span class="adm-help">If set, teachers joining with the code must use these email domains.</span></label>
+            <label>Allowed email domains <span class="adm-help">optional</span><input type="text" name="allowed_email_domains" placeholder="e.g. xaviers.edu.in" /><span class="adm-help">Teachers joining with the code must use these domains.</span></label>
             <button class="adm-btn" type="submit">Create college</button>
           </form>
           {% if new_link %}
@@ -76,7 +73,7 @@
             <tbody>
             {% for c in colleges %}
               <tr>
-                <td class="adm-person"><strong>{{ c.name }}</strong><span>Created {{ c.created_at.strftime('%d %b %Y') }}{% if c.domain_list() %} · @{{ c.domain_list()|join(', @') }}{% endif %}{% if not admin_counts.get(c.id) %} · <em style="color:var(--gold-deep)">no admin yet</em>{% endif %}</span></td>
+                <td class="adm-person"><strong>{{ c.name }}</strong><span>Created {{ c.created_at.strftime('%d %b %Y') }}{% if c.domain_list() %} · @{{ c.domain_list()|join(', @') }}{% endif %}{% if not admin_counts.get(c.id) %} · <em class="adm-warn-text">no admin yet</em>{% endif %}</span></td>
                 <td><code>{{ c.join_code }}</code></td>
                 <td>{{ user_counts.get(c.id, 0) }}</td>
                 <td>{{ work_counts.get(c.id, 0) }}</td>
@@ -89,7 +86,7 @@
                       <button class="adm-btn {{ 'adm-btn-danger' if c.status == 'active' else 'adm-btn-ghost' }} adm-btn-sm" type="submit">{{ 'Pause' if c.status == 'active' else 'Reactivate' }}</button>
                     </form>
                     <details>
-                      <summary class="adm-btn adm-btn-ghost adm-btn-sm" style="list-style:none">Invite admin</summary>
+                      <summary class="adm-btn adm-btn-ghost adm-btn-sm">Invite admin</summary>
                       <form method="post" action="{{ url_for('platform_admin.invite_admin', inst_id=c.id) }}" class="adm-inline" style="margin-top:8px">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                         <input type="text" name="email" placeholder="admin email" aria-label="Admin email for {{ c.name }}" required />

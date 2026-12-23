@@ -4,19 +4,19 @@
  */
 window.BizMathAnimations = (() => {
   const PALETTE = {
-    bg: "#FCFBF8",
-    grid: "rgba(24, 24, 27, 0.055)",
-    axis: "rgba(24, 24, 27, 0.22)",
-    ink: "#18181B",
-    muted: "#71717A",
-    navy: "#1E3A5F",
-    navySoft: "rgba(30, 58, 95, 0.14)",
-    gold: "#B88933",
-    goldSoft: "rgba(184, 137, 51, 0.18)",
-    emerald: "#2A7B5F",
-    emeraldSoft: "rgba(42, 123, 95, 0.16)",
-    coral: "#C25447",
-    coralSoft: "rgba(194, 84, 71, 0.15)",
+    bg: "#FFFDF9",
+    grid: "rgba(22, 43, 73, 0.055)",
+    axis: "rgba(20, 25, 35, 0.24)",
+    ink: "#141923",
+    muted: "#656E80",
+    navy: "#162B49",
+    navySoft: "rgba(22, 43, 73, 0.14)",
+    gold: "#B47B22",
+    goldSoft: "rgba(180, 123, 34, 0.18)",
+    emerald: "#17724D",
+    emeraldSoft: "rgba(23, 114, 77, 0.16)",
+    coral: "#B54A24",
+    coralSoft: "rgba(181, 74, 36, 0.15)",
   };
 
   const activeInstances = new Set();
@@ -163,7 +163,7 @@ window.BizMathAnimations = (() => {
     ctx.stroke();
 
     ctx.fillStyle = PALETTE.muted;
-    ctx.font = '500 10.5px "Inter", sans-serif';
+    ctx.font = '500 10.5px "Times New Roman", serif';
     if (xLabel) {
       ctx.textAlign = "right";
       ctx.fillText(xLabel, w - pad * 0.75, h - pad + 18);
@@ -177,7 +177,7 @@ window.BizMathAnimations = (() => {
 
   function drawPillTag(ctx, x, y, text, bg, fg) {
     ctx.save();
-    ctx.font = '600 10.5px "Inter", sans-serif';
+    ctx.font = '600 10.5px "Times New Roman", serif';
     const metrics = ctx.measureText(text);
     const pw = metrics.width + 16;
     const ph = 22;
@@ -469,7 +469,7 @@ window.BizMathAnimations = (() => {
       drawPillTag(ctx, Math.min(endX, w - 95), Math.max(endY - 22, 24), `Compound ${mult}×`, "#FFFFFF", PALETTE.gold);
 
       ctx.fillStyle = PALETTE.muted;
-      ctx.font = '500 10.5px "Inter", sans-serif';
+      ctx.font = '500 10.5px "Times New Roman", serif';
       ctx.fillText("Linear (Simple)", ox + gw * 0.62, oy - gh * 0.24);
     },
 
@@ -507,7 +507,7 @@ window.BizMathAnimations = (() => {
           ctx.strokeRect(cx - 12, midY - bh, 24, bh);
         }
         ctx.fillStyle = PALETTE.muted;
-        ctx.font = '500 10.5px "Inter", sans-serif';
+        ctx.font = '500 10.5px "Times New Roman", serif';
         ctx.textAlign = "center";
         ctx.fillText(`t=${idx}`, cx, midY + (isNeg ? bh * 0.62 + 14 : 15));
       });
@@ -625,7 +625,7 @@ window.BizMathAnimations = (() => {
 
       rows.forEach((r) => {
         ctx.fillStyle = PALETTE.muted;
-        ctx.font = '600 11px "Inter", sans-serif';
+        ctx.font = '600 11px "Times New Roman", serif';
         ctx.textAlign = "left";
         ctx.fillText(r.label, startX, r.y - 8);
 
@@ -910,7 +910,7 @@ window.BizMathAnimations = (() => {
         ctx.fillStyle = color;
         ctx.fill();
         ctx.fillStyle = color;
-        ctx.font = '600 11px "Inter", sans-serif';
+        ctx.font = '600 11px "Times New Roman", serif';
         ctx.fillText(label, ex + 8, ey - 4);
       };
 
@@ -966,7 +966,7 @@ window.BizMathAnimations = (() => {
         ctx.stroke();
 
         ctx.fillStyle = PALETTE.ink;
-        ctx.font = '600 9.5px "Inter", sans-serif';
+        ctx.font = '600 9.5px "Times New Roman", serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(n.label, n.x, n.y);
@@ -998,7 +998,7 @@ window.BizMathAnimations = (() => {
       ctx.stroke();
 
       ctx.fillStyle = PALETTE.navy;
-      ctx.font = '600 10px "Inter", sans-serif';
+      ctx.font = '600 10px "Times New Roman", serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("Server", serverX, midY);
@@ -1120,7 +1120,7 @@ window.BizMathAnimations = (() => {
         ctx.fill();
 
         ctx.fillStyle = l.best ? PALETTE.gold : PALETTE.muted;
-        ctx.font = '600 10.5px "Inter", sans-serif';
+        ctx.font = '600 10.5px "Times New Roman", serif';
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.fillText(l.label, l.x + 10, l.y);
@@ -1193,14 +1193,14 @@ window.BizMathAnimations = (() => {
         ctx.stroke();
 
         ctx.fillStyle = isFocus && cell.nash ? PALETTE.gold : PALETTE.ink;
-        ctx.font = '600 12px "Inter", sans-serif';
+        ctx.font = '600 12px "Times New Roman", serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(cell.text, x + cellW / 2, y + cellH / 2);
       });
 
       ctx.fillStyle = PALETTE.muted;
-      ctx.font = '600 10px "Inter", sans-serif';
+      ctx.font = '600 10px "Times New Roman", serif';
       ctx.textAlign = "center";
       ctx.fillText("High Price", sx + cellW * 0.5, sy - 8);
       ctx.fillText("Low Price", sx + cellW * 1.5, sy - 8);

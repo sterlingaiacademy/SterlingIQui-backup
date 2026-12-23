@@ -1,479 +1,204 @@
 <!DOCTYPE html>
-{% from "_site_nav.html" import site_nav %}
-<html lang="en">
+{% from "_site_nav.html" import site_nav, page_story %}
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f0" />
   <title>Mark Answer Sheets — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026121810') }}" />
   <style>
-    body {
-      overflow-y: auto;
-    }
-    .eval-shell {
-      position: relative;
-      z-index: 1;
-      max-width: 1260px;
-      margin: 0 auto;
-      padding: 0 24px 48px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .eval-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .eval-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--ink);
-    }
-    .eval-header {
-      margin-bottom: 22px;
-    }
-    .eval-kicker {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 4px;
-    }
-    .eval-title {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: clamp(28px, 4vw, 38px);
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      line-height: 1.18;
-      color: var(--navy);
-    }
-    .eval-sub {
-      color: var(--ink-soft);
-      font-size: 14px;
-      margin-top: 6px;
-    }
-    .eval-grid {
-      display: grid;
-      grid-template-columns: minmax(330px, 440px) 1fr;
-      gap: 24px;
-      align-items: start;
-      flex: 1;
-    }
-    @media (max-width: 940px) {
-      .eval-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .eval-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 22px;
-      box-shadow: var(--shadow-soft);
-    }
-    .eval-card-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 14px;
-    }
-    .eval-form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .eval-field {
-      margin-bottom: 13px;
-    }
-    .eval-field label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      margin-bottom: 5px;
-    }
-    .eval-input,
-    .eval-textarea,
-    .eval-select {
-      width: 100%;
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      color: var(--ink);
-      background: var(--bg);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .eval-input:focus,
-    .eval-textarea:focus,
-    .eval-select:focus {
-      outline: none;
-      border-color: var(--navy);
-      background: var(--surface);
-    }
-    .eval-textarea {
-      resize: vertical;
-      min-height: 76px;
-      line-height: 1.45;
-    }
-    .eval-upload-box {
-      border: 1.5px dashed var(--border-strong);
-      border-radius: 10px;
-      padding: 10px 12px;
-      background: var(--bg);
-      font-size: 12.5px;
-      color: var(--ink-soft);
-      margin-top: 8px;
-    }
-    .eval-upload-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .eval-thumbs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-    .eval-thumb {
-      width: 56px;
-      height: 56px;
-      object-fit: cover;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-    }
-    .eval-primary-btn {
-      width: 100%;
-      border: none;
-      border-radius: 12px;
-      padding: 11px 16px;
-      background: var(--navy);
-      color: #fff;
-      font-family: var(--font-sans);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 6px;
-      transition: background 0.15s ease, opacity 0.15s ease;
-    }
-    .eval-primary-btn:hover:not(:disabled) {
-      background: var(--navy-hover);
-    }
-    .eval-primary-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .eval-output-card {
-      display: flex;
-      flex-direction: column;
-      min-height: 560px;
-    }
-    .eval-output-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-    .eval-toolbar-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .eval-mini-btn {
-      border: 1px solid var(--border-strong);
-      background: var(--surface-subtle);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      font-family: var(--font-sans);
-    }
-    .eval-mini-btn:hover:not(:disabled) {
-      border-color: var(--navy);
-      background: var(--surface);
-    }
-    .eval-mini-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .eval-thread {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      max-height: 64vh;
-      padding-right: 4px;
-    }
-    .eval-empty {
-      margin: auto;
-      text-align: center;
-      max-width: 450px;
-      color: var(--ink-muted);
-      font-size: 14px;
-      padding: 40px 16px;
-    }
-    .eval-empty strong {
-      display: block;
-      color: var(--ink);
-      font-size: 16px;
-      margin-bottom: 6px;
-    }
-    .eval-msg {
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 13.8px;
-      line-height: 1.6;
-      word-break: break-word;
-    }
-    .eval-msg.user {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      color: var(--ink-soft);
-      font-size: 13px;
-      white-space: pre-wrap;
-    }
-    .eval-msg.assistant {
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      color: var(--ink);
-    }
-    .eval-msg.error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      white-space: pre-wrap;
-    }
-    .eval-report-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 12px 0;
-      font-size: 12.8px;
-      background: var(--surface);
-    }
-    .eval-report-table th,
-    .eval-report-table td {
-      border: 1px solid var(--border-strong);
-      padding: 7px 9px;
-      text-align: left;
-      vertical-align: top;
-    }
-    .eval-report-table th {
-      background: var(--surface-subtle);
-      font-weight: 600;
-      color: var(--navy);
-    }
-    .eval-followup {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-    .eval-followup input {
-      flex: 1;
-    }
-    .eval-followup button {
-      border: none;
-      border-radius: 10px;
-      padding: 0 18px;
-      background: var(--navy);
-      color: #fff;
-      font-weight: 600;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-    .eval-followup button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .nav-btn.active {
-      background: var(--navy);
-      color: #fff;
-      border-color: var(--navy);
-    }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .eval-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; }
-    .eval-mode button { border: none; background: transparent; border-radius: 9px; padding: 9px 10px; font: 600 14px/1.2 var(--font-sans); color: var(--ink-soft); cursor: pointer; }
-    .eval-mode button small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
-    .eval-mode button[aria-pressed="true"] { background: var(--surface); color: var(--navy); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
-    .class-add { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    .class-add-btn { border: 1.5px dashed var(--border-strong); background: var(--bg); color: var(--navy); border-radius: 10px; padding: 10px 12px; font: 600 13.5px/1 var(--font-sans); cursor: pointer; flex: 1 1 auto; }
-    .class-add-btn:hover { border-color: var(--navy); background: var(--surface); }
-    .class-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-soft); margin: 4px 0 6px; font-weight: 400 !important; }
-    .class-hint { font-size: 12.5px; color: var(--ink-muted); margin: 0 0 8px; line-height: 1.45; }
-    .class-summary { font-size: 13.5px; color: var(--ink); background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-    .class-paste { margin: 8px 0; }
-    .class-paste .eval-textarea { min-height: 140px; font-size: 13px; }
-    .class-view { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    .eval-grid { display: grid; align-items: start; }
+    .eval-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .eval-field > label { display: block; }
+    .eval-input, .eval-textarea, .eval-select { width: 100%; box-sizing: border-box; }
+    .eval-textarea { resize: vertical; min-height: 96px; line-height: 1.45; }
+    .eval-upload-box { border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 12px 14px; background: var(--surface-subtle); margin-top: 10px; }
+    .eval-upload-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--ink-soft); }
+    .eval-upload-row input[type="file"] { font-size: 13.5px; max-width: 240px; }
+    .eval-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .eval-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); }
+    .eval-primary-btn { width: 100%; cursor: pointer; margin-top: 8px; }
+    .eval-primary-btn:disabled { cursor: not-allowed; }
+    .eval-output-card { display: flex; flex-direction: column; }
+    .eval-output-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .eval-output-toolbar .eval-card-title { margin-bottom: 0; }
+    .eval-toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .eval-export { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .eval-export-label { font-size: 13.5px; color: var(--ink-muted); margin-right: 4px; }
+    .eval-mini-btn { cursor: pointer; }
+    .eval-mini-btn:disabled { cursor: not-allowed; }
+    .eval-thread { flex: 1; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: calc(64vh / var(--ui-size, 1)); padding-right: 4px; }
+    .eval-msg { word-break: break-word; }
+    .eval-msg.user, .eval-msg.error { white-space: pre-wrap; }
+    .eval-report-table { width: 100%; border-collapse: collapse; margin: 12px 0; background: var(--surface); }
+    .eval-report-table th, .eval-report-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .eval-followup { display: flex; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .eval-followup input { flex: 1; }
+    .eval-followup button { border: none; padding: 0 20px; color: #fff; cursor: pointer; }
+    .eval-followup button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .eval-mode { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; }
+    .eval-mode button { border: none; background: transparent; cursor: pointer; }
+    .class-add { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .class-add-btn { flex: 1 1 auto; cursor: pointer; color: color-mix(in srgb, var(--navy) var(--ink-keep, 100%), #fff); }
+    .eval-field > .class-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; font-weight: 400 !important; color: var(--ink-soft); margin: 12px 0 10px; }
+    .class-check input { margin-top: 4px; }
+    .class-summary { font-size: 14px; color: var(--ink); background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .class-paste { margin: 10px 0 12px; }
+    .class-paste label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    .class-paste .eval-textarea { min-height: 140px; margin-bottom: 8px; }
+    .class-view { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
     .class-view[hidden], .class-viewing[hidden], .eval-followup[hidden], .eval-thread[hidden] { display: none; }
     .class-progress-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .class-progress-head strong { display: block; font-size: 16px; color: var(--ink); }
-    .class-progress-head span { font-size: 13.5px; color: var(--ink-muted); }
+    .class-progress-head span { font-size: 14px; color: var(--ink-muted); }
     .class-progress-actions { display: flex; gap: 8px; }
     .class-bar { height: 6px; background: var(--surface-subtle); border-radius: 999px; overflow: hidden; }
-    .class-bar span { display: block; height: 100%; width: 0; background: var(--navy); transition: width 0.3s ease; }
-    .class-table-wrap { overflow: auto; max-height: 60vh; border: 1px solid var(--border); border-radius: 10px; }
-    .class-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    .class-table th { position: sticky; top: 0; background: var(--surface-subtle); text-align: left; font-weight: 600; color: var(--navy); padding: 9px 10px; border-bottom: 1px solid var(--border-strong); z-index: 1; }
-    .class-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .class-bar span { display: block; height: 100%; width: 0; background: var(--navy); transition: width 0.15s ease-out; }
+    .class-table-wrap { overflow: auto; max-height: calc(60vh / var(--ui-size, 1)); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .class-table { width: 100%; border-collapse: collapse; }
+    .class-table th { position: sticky; top: 0; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-strong); z-index: 1; }
+    .class-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     .class-table tr:last-child td { border-bottom: none; }
     .class-table .num { color: var(--ink-muted); width: 32px; }
-    .class-table input { width: 100%; min-width: 120px; border: 1px solid transparent; border-radius: 6px; padding: 5px 7px; font: 500 13.5px/1.2 var(--font-sans); background: transparent; color: var(--ink); }
+    .class-table input { width: 100%; min-width: 120px; border: 1px solid transparent; border-radius: var(--radius-sm); padding: 5px 7px; font: 400 14px/1.2 var(--font-sans); background: transparent; color: var(--ink); }
     .class-table input:hover, .class-table input:focus { border-color: var(--border-strong); background: var(--surface); outline: none; }
     .class-src { color: var(--ink-soft); white-space: nowrap; }
-    .class-status { display: inline-block; padding: 4px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: var(--surface-subtle); color: var(--ink-soft); }
-    .class-status.marking { background: rgba(30, 58, 95, 0.1); color: var(--navy); }
-    .class-status.done { background: rgba(42, 123, 95, 0.12); color: var(--emerald); }
-    .class-status.check { background: var(--gold-soft); color: #8a6420; }
-    .class-status.error, .class-status.needs { background: #fef2f2; color: #991b1b; }
-    .class-err { font-size: 12px; line-height: 1.4; color: #991b1b; margin-top: 4px; max-width: 280px; }
+    .class-status { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; background: var(--surface-subtle); color: var(--ink-soft); }
+    .class-status.marking { background: var(--navy-soft); color: color-mix(in srgb, var(--navy-lip) var(--ink-keep, 100%), #fff); }
+    .class-status.done { background: rgba(30, 122, 76, 0.1); color: color-mix(in srgb, var(--emerald) var(--ink-keep, 100%), #fff); }
+    .class-status.check { background: var(--bg-fffaeb, #fffaeb); color: var(--fg-b54708, #b54708); }
+    .class-status.error, .class-status.needs { background: var(--bg-fef3f2, #fef3f2); color: color-mix(in srgb, var(--danger) var(--ink-keep, 100%), #fff); }
+    .class-err { font-size: 14px; line-height: 1.4; color: color-mix(in srgb, var(--danger) var(--ink-keep, 100%), #fff); margin-top: 4px; max-width: 280px; }
     .class-marks { font-weight: 600; white-space: nowrap; }
     .class-actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
-    .class-viewing { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-bottom: 10px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; font-size: 13.5px; color: var(--ink-soft); }
+    .class-viewing { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 12px; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 14px; color: var(--ink-soft); }
     .class-viewing strong { color: var(--ink); }
   </style>
 </head>
 <body>
-  <div class="eval-shell">
-    {% call site_nav("evaluator") %}
-        <button class="nav-btn subtle" id="resetEvalBtn" type="button">New Evaluation</button>
+  {% call site_nav("evaluator") %}
+        <button class="nav-btn subtle" id="resetEvalBtn" type="button">Start over</button>
     {% endcall %}
+  <div class="eval-shell">
 
-    <section class="eval-header" data-examples="evaluator">
-      <p class="eval-kicker">Assess · Marking</p>
-      <h1 class="eval-title">Mark Answer Sheets</h1>
-      <p class="eval-sub">
-        Give the question paper and your answer key, then add one student's answers or photos of the whole class's sheets. Each answer is marked with a reason, anything you need to decide is flagged CHECK, and you can download an Excel marks register.
-      </p>
+    <section class="eval-header page-band">
+      <div class="page-words" data-examples="evaluator">
+        <h1 class="eval-title">Mark Answer Sheets</h1>
+        <p class="eval-sub">Marks with reasons, for one student or the whole class.</p>
+      </div>
+      {{ page_story("evaluator") }}
     </section>
 
     <div class="eval-grid">
       <!-- Left: Teacher Inputs -->
       <form class="eval-card" id="evalForm">
-        <div class="eval-card-title">Evaluation Details</div>
-
         <div class="eval-mode" role="group" aria-label="How many answer sheets">
-          <button type="button" id="modeOneBtn" aria-pressed="true">One student<small>Mark and refine one sheet</small></button>
-          <button type="button" id="modeClassBtn" aria-pressed="false">Whole class<small>Mark many sheets in one go</small></button>
+          <button type="button" id="modeOneBtn" aria-pressed="true" title="Mark one sheet and refine it">One student</button>
+          <button type="button" id="modeClassBtn" aria-pressed="false" title="Mark many sheets in one go">Whole class</button>
         </div>
 
         <div class="eval-form-row">
-          <div class="eval-field" id="singleStudentField">
-            <label for="studentInput">Student Name / ID</label>
-            <input class="eval-input" id="studentInput" type="text" placeholder="e.g. Roll No. 24 (Optional)" />
-          </div>
           <div class="eval-field">
-            <label for="subjectInput">Subject / Course *</label>
+            <label for="subjectInput">Subject *</label>
             <input class="eval-input" id="subjectInput" type="text" placeholder="e.g. Financial Management" required />
           </div>
-        </div>
-
-        <div class="eval-form-row">
           <div class="eval-field">
-            <label for="evalMarksInput">Total Marks *</label>
+            <label for="evalMarksInput">Total marks *</label>
             <input class="eval-input" id="evalMarksInput" type="number" min="1" placeholder="e.g. 20" required />
           </div>
-          <div class="eval-field">
-            <label for="modeSelect">Grading Mode</label>
-            <select class="eval-select" id="modeSelect">
-              <option value="Balanced" selected>Balanced (Default)</option>
-              <option value="Strict">Strict</option>
-              <option value="Lenient">Lenient</option>
-            </select>
-          </div>
         </div>
 
         <div class="eval-field">
-          <label for="qPaperInput">Question Paper (with max marks per question) *</label>
-          <textarea class="eval-textarea" id="qPaperInput" placeholder="Paste the questions and marks per question..." required></textarea>
+          <label for="qPaperInput">Question paper *</label>
+          <textarea class="eval-textarea" id="qPaperInput" placeholder="Paste the questions" required></textarea>
+          <span class="field-hint">Include the marks for each question.</span>
         </div>
 
         <div class="eval-field">
-          <label for="rubricInput">Answer Key / Marking Rubric *</label>
-          <textarea class="eval-textarea" id="rubricInput" placeholder="Paste the model answers or marking scheme..." required></textarea>
+          <label for="rubricInput">Answer key or rubric *</label>
+          <textarea class="eval-textarea" id="rubricInput" placeholder="Paste model answers or the marking scheme" required></textarea>
+        </div>
+
+        <div class="eval-field" id="singleStudentField">
+          <label for="studentInput">Student name or roll no.</label>
+          <input class="eval-input" id="studentInput" type="text" placeholder="Optional, e.g. Roll 24" />
         </div>
 
         <div class="eval-field" id="singleSheetField">
-          <label for="answerSheetInput">Student's Answer Sheet (Text and/or Photos)</label>
-          <textarea class="eval-textarea" id="answerSheetInput" placeholder="Paste typed student answers here, or upload photos/scans below..."></textarea>
+          <label for="answerSheetInput">Student's answers</label>
+          <textarea class="eval-textarea" id="answerSheetInput" placeholder="Paste typed answers, or add photos below"></textarea>
 
           <div class="eval-upload-box">
             <div class="eval-upload-row">
-              <span>Upload answer sheet images (JPG, PNG, WEBP):</span>
-              <input id="sheetImagesInput" type="file" accept="image/*" multiple style="font-size:12px;max-width:210px;" />
+              <span>Photos or scans</span>
+              <input id="sheetImagesInput" type="file" accept="image/*" multiple aria-label="Answer sheet photos or scans" />
             </div>
             <div class="eval-thumbs hidden" id="imageThumbs"></div>
           </div>
         </div>
 
         <div class="eval-field" id="classPanel" hidden>
-          <label>Answer sheets for the class</label>
+          <label>Answer sheets</label>
           <div class="class-add">
-            <button type="button" class="class-add-btn" id="classPhotosBtn">+ Add photos or scans</button>
-            <button type="button" class="class-add-btn" id="pasteToggleBtn" aria-expanded="false" aria-controls="pasteBox">+ Paste typed answers</button>
+            <button type="button" class="class-add-btn" id="classPhotosBtn">Add photos</button>
+            <button type="button" class="class-add-btn" id="pasteToggleBtn" aria-expanded="false" aria-controls="pasteBox">Paste typed answers</button>
           </div>
           <input id="classPhotosInput" type="file" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-hidden="true" />
           <input id="rowPhotosInput" type="file" accept="image/*" multiple class="visually-hidden" tabindex="-1" aria-hidden="true" />
-          <p class="class-hint">Each photo is one student and is named after the file (for example <em>Roll 21.jpg</em>). You can rename students in the list.</p>
-          <label class="class-check"><input type="checkbox" id="groupPagesCheck" /> <span>Some students have more than one page. Pages are named like <em>Riya_1.jpg</em>, <em>Riya_2.jpg</em>.</span></label>
+          <span class="field-hint">One photo per student, named from the file (e.g. <em>Roll 21.jpg</em>). Rename in the list.</span>
+          <label class="class-check"><input type="checkbox" id="groupPagesCheck" /> <span>Some students have several pages (<em>Riya_1.jpg</em>, <em>Riya_2.jpg</em>)</span></label>
           <div class="class-paste" id="pasteBox" hidden>
-            <label for="pasteInput">Start each student with a line beginning <strong>###</strong></label>
+            <label for="pasteInput">Start each student with <strong>###</strong> and their name</label>
             <textarea class="eval-textarea" id="pasteInput" placeholder="### Riya Sharma&#10;Q1. Market segmentation means...&#10;&#10;### Roll 22&#10;Q1. ..."></textarea>
             <button type="button" class="eval-mini-btn" id="pasteAddBtn">Add these students</button>
           </div>
           <div class="class-summary" id="classSummary" role="status">No students added yet.</div>
         </div>
 
-        <button class="eval-primary-btn" id="evaluateBtn" type="submit">Evaluate Answer Sheet</button>
+        <details class="more-options">
+          <summary>Marking style</summary>
+          <div class="eval-field">
+            <label for="modeSelect">Grading mode</label>
+            <select class="eval-select" id="modeSelect">
+              <option value="Balanced" selected>Balanced (default)</option>
+              <option value="Strict">Strict</option>
+              <option value="Lenient">Lenient</option>
+            </select>
+          </div>
+        </details>
+
+        <button class="eval-primary-btn" id="evaluateBtn" type="submit">Mark answer sheet</button>
       </form>
 
       <!-- Right: Evaluation Report & Follow-up -->
       <section class="eval-card eval-output-card">
         <div class="eval-output-toolbar">
-          <span class="eval-card-title" style="margin-bottom:0;">Evaluation Report</span>
+          <span class="eval-card-title">Report</span>
           <div class="eval-toolbar-actions">
-            <button class="eval-mini-btn" id="nextStudentBtn" type="button">Next Student (Keep Rubric)</button>
+            <button class="eval-mini-btn" id="nextStudentBtn" type="button" title="Clear the answers, keep the question paper and key">Next student</button>
             <button class="eval-mini-btn" id="showClassBtn" type="button" hidden>Class list</button>
-            <button class="eval-mini-btn" id="downloadXlsxBtn" type="button" disabled>Marks Register (Excel) <span id="batchCount">(0)</span></button>
-            <button class="eval-mini-btn" id="copyFeedbackBtn" type="button" disabled>Copy Student Feedback</button>
-            <button class="eval-mini-btn" id="copyFullBtn" type="button" disabled>Copy Full Report</button>
+          </div>
+          <div class="eval-export" role="group" aria-label="Export">
+            <span class="eval-export-label">Export</span>
+            <button class="eval-mini-btn" id="downloadXlsxBtn" type="button" disabled title="Marks register for every marked student">Excel register <span id="batchCount">(0)</span></button>
+            <button class="eval-mini-btn" id="copyFeedbackBtn" type="button" disabled title="Copy only the feedback for the student">Copy feedback</button>
+            <button class="eval-mini-btn" id="copyFullBtn" type="button" disabled>Copy report</button>
             <button class="eval-mini-btn" id="downloadPdfBtn" type="button" disabled>Download PDF</button>
-            <button class="eval-mini-btn" id="downloadWordBtn" type="button" disabled title="Editable Word file of this report">Download Word</button>
+            <button class="eval-mini-btn" id="downloadWordBtn" type="button" disabled title="Editable Word file of this report">Word</button>
           </div>
         </div>
 
         <div class="class-viewing" id="classViewing" hidden>
-          <button class="eval-mini-btn" id="backToClassBtn" type="button">← Back to class list</button>
-          <span>Report for <strong id="classViewingName"></strong>. Ask below to adjust a mark; the class list updates.</span>
+          <button class="eval-mini-btn" id="backToClassBtn" type="button">← Class list</button>
+          <span>Report for <strong id="classViewingName"></strong>. Changes here update the class list.</span>
         </div>
 
         <div class="class-view" id="classView" hidden>
           <div class="class-progress-head">
-            <div><strong id="classProgressText">Add the class's answer sheets on the left</strong><span id="classProgressSub">Fill in the question paper and answer key once. Every student is marked against them.</span></div>
+            <div><strong id="classProgressText">No answer sheets yet</strong><span id="classProgressSub">Add them on the left. Everyone is marked against the same key.</span></div>
             <div class="class-progress-actions">
               <button class="eval-mini-btn" id="retryFailedBtn" type="button" hidden>Retry failed</button>
               <button class="eval-mini-btn" id="classStopBtn" type="button" hidden>Stop after current</button>
@@ -490,17 +215,17 @@
 
         <div class="eval-thread" id="evalThread">
           <div class="eval-empty" id="evalEmptyState">
-            <strong>Ready to evaluate</strong>
-            Enter the question paper, answer key/rubric, total marks, and the student's answer sheet (typed or photographed), then click <em>Evaluate Answer Sheet</em>.
+            <strong>Ready to mark</strong>
+            Add the questions, key and answers on the left.
           </div>
         </div>
 
         <form class="eval-followup" id="followupForm">
           <input
             class="eval-input"
-            id="followupInput"
+            id="followupInput" aria-label="Adjust a mark or answer a check item"
             type="text"
-            placeholder="Clarify a CHECK item, adjust a mark, or ask to re-grade..."
+            placeholder="Adjust a mark or answer a CHECK item"
             autocomplete="off"
           />
           <button id="followupBtn" type="submit">Send</button>
@@ -564,7 +289,7 @@
       function setBusy(isBusy) {
         evaluateBtn.disabled = isBusy;
         followupBtn.disabled = isBusy;
-        evaluateBtn.textContent = isBusy ? "Evaluating..." : "Evaluate Answer Sheet";
+        evaluateBtn.textContent = isBusy ? "Marking…" : "Mark answer sheet";
       }
 
       function updateExportButtons() {
@@ -673,7 +398,7 @@
         }
         const answerSheet = val("answerSheetInput");
         if (!answerSheet && uploadedImages.length === 0) {
-          appendMessage("error", "Please paste the student's answer sheet text or upload at least one image.");
+          appendMessage("error", "Add the student's answers: paste the text or add photos.");
           return;
         }
         const userText = buildPrompt(val("studentInput"), answerSheet, uploadedImages.length);
@@ -894,7 +619,7 @@
 
         // Left panel summary
         classSummary.textContent = total
-          ? `${total} student${total > 1 ? "s" : ""} in the list · ${done} marked${markable ? ` · ${markable} ready to mark` : ""}`
+          ? `${total} student${total > 1 ? "s" : ""} · ${done} marked${markable ? ` · ${markable} ready` : ""}`
           : "No students added yet.";
 
         // Main button
@@ -904,13 +629,13 @@
             ? `Marking… ${done} of ${total} done`
             : markable ? `Mark ${markable} student${markable > 1 ? "s" : ""}` : (total ? "All students marked" : "Add answer sheets first");
         } else if (!followupBtn.disabled) {
-          evaluateBtn.textContent = "Evaluate Answer Sheet";
+          evaluateBtn.textContent = "Mark answer sheet";
         }
 
         // Progress header
         if (!total) {
-          classProgressText.textContent = "Add the class's answer sheets on the left";
-          classProgressSub.textContent = "Fill in the question paper and answer key once. Every student is marked against them.";
+          classProgressText.textContent = "No answer sheets yet";
+          classProgressSub.textContent = "Add them on the left. Everyone is marked against the same key.";
         } else {
           classProgressText.textContent = running ? `Marking ${done} of ${total}…` : `${done} of ${total} marked`;
           const bits = [];
@@ -1234,7 +959,7 @@
       async function copyText(btn, text) {
         const orig = btn.textContent;
         await navigator.clipboard.writeText(text);
-        btn.textContent = "Copied!";
+        btn.textContent = "Copied";
         setTimeout(() => { btn.textContent = orig; }, 1400);
       }
 
@@ -1266,11 +991,11 @@
 
         if (window.jspdf && window.jspdf.jsPDF && typeof window.jspdf.jsPDF.API.autoTable === "function") {
           const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({ unit: "pt", format: "a4" });
+          const doc = (window.SterlingPDF && SterlingPDF.create()) || new jsPDF({ unit: "pt", format: "a4" }); // page size from My settings
           const pageWidth = doc.internal.pageSize.getWidth();
           const pageHeight = doc.internal.pageSize.getHeight();
           const margin = 40;
-          let y = 46;
+          let y = window.SterlingPDF ? SterlingPDF.letterhead(doc, { minY: 46, margin }) : 46;
 
           doc.setFont("times", "bold");
           doc.setFontSize(14);
@@ -1346,6 +1071,7 @@
           }
           if (tableBuf.length) flushPdfTable();
 
+          if (window.SterlingPDF) SterlingPDF.finish(doc, { margin });
           doc.save(`${student}-evaluation.pdf`);
         }
       });

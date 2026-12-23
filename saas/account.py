@@ -10,6 +10,7 @@ from flask import Blueprint, flash, jsonify, redirect, render_template, request,
 from flask_login import current_user, login_required
 
 from saas import account_payload, institution_programmes
+from saas.branding import SLIDE_THEMES, WATERMARKS, college_branding, export_prefs, set_export_prefs, slide_theme
 from saas.models import Department, WorkItem, db, utcnow
 from saas.permissions import OWN_WORK, require_permission
 from saas.security import audit
@@ -17,7 +18,7 @@ from saas.tenancy import own_work, scoped
 
 bp = Blueprint("account", __name__)
 
-WORK_TOOLS = {"ppt", "classpack", "platform", "cia", "evaluator", "batch", "feedback"}
+WORK_TOOLS = {"ppt", "classpack", "platform", "cia", "evaluator", "batch", "feedback", "rubric", "references"}
 MAX_STATE_BYTES = 4 * 1024 * 1024
 MAX_ITEMS_PER_USER = 1000
 PUBLIC_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -53,12 +54,18 @@ def settings():
             prefs["default_programme"] = default_prog or programmes[0]
             prefs["indian"] = request.form.get("indian") == "on"
             user.preferences = prefs
+            if "page_size" in request.form:  # the Exports card (letterhead use, page size, slide theme…)
+                set_export_prefs(user, request.form)
             audit("profile.updated", actor=user)
             db.session.commit()
             flash("Your settings are saved.", "success")
             return redirect(url_for("account.settings"))
+    letterhead = college_branding(inst)
+    themes = {k: dict(slide_theme(k, letterhead["color"]), label=v["label"]) for k, v in SLIDE_THEMES.items()}
     return render_template("setup.html", departments=departments, programmes=programmes, errors=errors,
-                           account=account_payload(), user=user, institution=inst)
+                           account=account_payload(), user=user, institution=inst,
+                           export=export_prefs(user), letterhead=letterhead, slide_themes=themes,
+                           watermarks=[w for w in WATERMARKS if w and w != "FOR INTERNAL USE"])
 
 
 @bp.route("/api/me")

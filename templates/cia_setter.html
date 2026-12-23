@@ -1,396 +1,153 @@
 <!DOCTYPE html>
-{% from "_site_nav.html" import site_nav %}
-<html lang="en">
+{% from "_site_nav.html" import site_nav, page_story %}
+<html lang="en" class="paper">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf7f0" />
   <title>Question Paper — STERLING IQ</title>
-  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-logo.jpg') }}" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  <link rel="icon" href="{{ url_for('static', filename='sterling-iq-shield.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026121810') }}" />
   <style>
-    body {
-      overflow-y: auto;
-    }
-    .cia-shell {
-      position: relative;
-      z-index: 1;
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 0 24px 48px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .cia-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .cia-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--ink);
-    }
-    .cia-header {
-      margin-bottom: 22px;
-    }
-    .cia-kicker {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--gold);
-      margin-bottom: 4px;
-    }
-    .cia-title {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: clamp(28px, 4vw, 38px);
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      line-height: 1.18;
-      color: var(--navy);
-    }
-    .cia-sub {
-      color: var(--ink-soft);
-      font-size: 14px;
-      margin-top: 6px;
-    }
-    .cia-grid {
-      display: grid;
-      grid-template-columns: minmax(320px, 420px) 1fr;
-      gap: 24px;
-      align-items: start;
-      flex: 1;
-    }
-    @media (max-width: 920px) {
-      .cia-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .cia-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 22px;
-      box-shadow: var(--shadow-soft);
-    }
-    .cia-card-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .cia-form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .cia-field {
-      margin-bottom: 13px;
-    }
-    .cia-field label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      margin-bottom: 5px;
-    }
-    .cia-input,
-    .cia-textarea,
-    .cia-select {
-      width: 100%;
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      color: var(--ink);
-      background: var(--bg);
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-    .cia-input:focus,
-    .cia-textarea:focus,
-    .cia-select:focus {
-      outline: none;
-      border-color: var(--navy);
-      background: var(--surface);
-    }
-    .cia-textarea {
-      resize: vertical;
-      min-height: 70px;
-      line-height: 1.45;
-    }
-    .cia-check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--ink-soft);
-      margin: 8px 0 14px;
-      cursor: pointer;
-    }
-    .cia-check-row input {
-      accent-color: var(--navy);
-      width: 16px;
-      height: 16px;
-    }
-    .cia-divider {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 16px 0;
-    }
-    .cia-primary-btn {
-      width: 100%;
-      border: none;
-      border-radius: 12px;
-      padding: 11px 16px;
-      background: var(--navy);
-      color: #fff;
-      font-family: var(--font-sans);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease, opacity 0.15s ease;
-    }
-    .cia-primary-btn:hover:not(:disabled) {
-      background: var(--navy-hover);
-    }
-    .cia-primary-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .cia-output-card {
-      display: flex;
-      flex-direction: column;
-      min-height: 540px;
-    }
-    .cia-output-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-    .cia-toolbar-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .cia-mini-btn {
-      border: 1px solid var(--border-strong);
-      background: var(--surface-subtle);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 6px 11px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      font-family: var(--font-sans);
-    }
-    .cia-mini-btn:hover:not(:disabled) {
-      border-color: var(--navy);
-      background: var(--surface);
-    }
-    .cia-mini-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .cia-thread {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      max-height: 62vh;
-      padding-right: 4px;
-    }
-    .cia-empty {
-      margin: auto;
-      text-align: center;
-      max-width: 440px;
-      color: var(--ink-muted);
-      font-size: 14px;
-      padding: 40px 16px;
-    }
-    .cia-empty strong {
-      display: block;
-      color: var(--ink);
-      font-size: 16px;
-      margin-bottom: 6px;
-    }
-    .cia-msg {
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 14px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .cia-msg.user {
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      color: var(--ink-soft);
-      font-size: 13px;
-    }
-    .cia-msg.assistant {
-      background: var(--bg);
-      border: 1px solid var(--border-strong);
-      color: var(--ink);
-      font-family: var(--font-sans);
-    }
-    .cia-msg.error {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-    }
-    .cia-followup {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-    .cia-followup input {
-      flex: 1;
-    }
-    .cia-followup button {
-      border: none;
-      border-radius: 10px;
-      padding: 0 18px;
-      background: var(--navy);
-      color: #fff;
-      font-weight: 600;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-    .cia-followup button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .cia-status-note {
-      font-size: 12px;
-      color: var(--ink-muted);
-      margin-top: 6px;
-    }
-    .nav-btn.active {
-      background: var(--navy);
-      color: #fff;
-      border-color: var(--navy);
-    }
+    /* Layout only: colours, type and spacing come from static/design.css and static/theme.css. */
+    .cia-grid { display: grid; align-items: start; }
+    .cia-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .cia-field > label { display: block; }
+    .cia-input, .cia-textarea, .cia-select { width: 100%; }
+    .cia-textarea { resize: vertical; min-height: 84px; line-height: 1.45; }
+    #cosInput { min-height: 100px; }
+    .cia-check-row { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; cursor: pointer; color: var(--ink); }
+    .cia-check-row input { width: 17px; height: 17px; flex: none; }
+    .cia-primary-btn { width: 100%; cursor: pointer; }
+    .cia-primary-btn:disabled { cursor: progress; }
+    .cia-output-card { display: flex; flex-direction: column; }
+    .cia-output-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+    .cia-output-toolbar .cia-card-title { margin-bottom: 0; }
+    .cia-toolbar-actions { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+    .cia-btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cia-group-label { font-size: 14.5px; color: var(--ink-muted); margin-right: 2px; }
+    .cia-mini-btn { cursor: pointer; }
+    .cia-mini-btn:disabled { cursor: not-allowed; }
+    .cia-thread { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding-right: 4px; }
+    .cia-msg { word-break: break-word; }
+    .cia-msg.user, .cia-msg.error { white-space: pre-wrap; }
+    .cia-msg.assistant h2, .cia-msg.assistant h3, .cia-msg.assistant h4 { font-family: var(--font-serif); color: var(--ink); margin: 16px 0 8px; }
+    .cia-msg.assistant h2:first-child, .cia-msg.assistant h3:first-child { margin-top: 0; }
+    .cia-msg.assistant p { margin: 0 0 10px; }
+    .cia-msg.assistant ul, .cia-msg.assistant ol { margin: 0 0 12px 22px; }
+    .cia-key-divider { margin: 18px 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--gold-wash); border: 1px solid var(--border-brass); font: 700 11.5px/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--gold-deep) var(--ink-keep, 100%), #fff); }
+    .cia-followup { display: flex; border-top: 1px solid var(--border); }
+    .cia-followup input { flex: 1; }
+    .cia-followup button { border: none; color: #fff; cursor: pointer; }
+    .cia-followup button:disabled { opacity: 0.6; cursor: not-allowed; }
   </style>
 </head>
 <body>
-  <div class="cia-shell">
-    {% call site_nav("cia") %}
-        <button class="nav-btn subtle" id="resetPaperBtn" type="button">New Paper</button>
+  {% call site_nav("cia") %}
+        <button class="nav-btn subtle" id="resetPaperBtn" type="button">New paper</button>
     {% endcall %}
+  <div class="cia-shell">
 
-    <section class="cia-header" data-examples="cia">
-      <p class="cia-kicker">Assess · Question paper</p>
-      <h1 class="cia-title">Question Paper</h1>
-      <p class="cia-sub">
-        Enter your course, unit, course outcomes, marks and question pattern. You get a ready-to-print paper with marks, Bloom's level and CO for every question, plus a separate answer key for you.
-      </p>
+    <section class="cia-header page-band">
+      <div class="page-words" data-examples="cia">
+        <h1 class="cia-title">Question Paper</h1>
+        <p class="cia-sub">A test matched to your course outcomes, with its answer key.</p>
+      </div>
+      {{ page_story("cia") }}
     </section>
 
     <div class="cia-grid">
-      <!-- Left: Structured Faculty Inputs -->
+      <!-- Left: paper details -->
       <form class="cia-card" id="ciaForm">
-        <div class="cia-card-title">
-          <span>Paper details</span>
-        </div>
+        <div class="cia-card-title">Paper details</div>
 
         <div class="cia-field">
-          <label for="deptInput">Department / Institution</label>
-          <input class="cia-input" id="deptInput" type="text" placeholder="e.g. Department of Commerce, ABC College" />
-        </div>
-
-        <div class="cia-field">
-          <label for="courseInput">Course Name *</label>
+          <label for="courseInput">Course name *</label>
           <input class="cia-input" id="courseInput" type="text" placeholder="e.g. Marketing Management" required />
         </div>
 
         <div class="cia-field">
-          <label for="unitInput">Unit / Topic *</label>
-          <input class="cia-input" id="unitInput" type="text" placeholder="e.g. Segmentation, Targeting, Positioning" required />
+          <label for="unitInput">Unit or topic *</label>
+          <input class="cia-input" id="unitInput" type="text" placeholder="e.g. Unit 2: Segmentation" required />
         </div>
 
         <div class="cia-field">
-          <label for="cosInput">Course Outcomes (COs) *</label>
-          <textarea class="cia-textarea" id="cosInput" placeholder="e.g.&#10;CO1: Explain STP concepts&#10;CO2: Apply segmentation to Indian consumer markets" required></textarea>
+          <label for="cosInput">Course outcomes *</label>
+          <textarea class="cia-textarea" id="cosInput" placeholder="CO1: Explain STP concepts&#10;CO2: Apply segmentation to a market" required></textarea>
+          <span class="field-hint">One per line, starting with CO1, CO2…</span>
         </div>
 
         <div class="cia-form-row">
           <div class="cia-field">
-            <label for="marksInput">Total Marks *</label>
-            <input class="cia-input" id="marksInput" type="number" min="1" placeholder="e.g. 20" required />
+            <label for="marksInput">Total marks *</label>
+            <input class="cia-input" id="marksInput" type="number" min="1" placeholder="20" required />
           </div>
           <div class="cia-field">
-            <label for="durationInput">Duration (minutes) *</label>
-            <input class="cia-input" id="durationInput" type="number" min="5" placeholder="e.g. 45" required />
+            <label for="durationInput">Duration (min) *</label>
+            <input class="cia-input" id="durationInput" type="number" min="5" placeholder="45" required />
           </div>
         </div>
 
         <div class="cia-field">
-          <label for="formatInput">Question Format *</label>
-          <textarea class="cia-textarea" id="formatInput" placeholder="e.g. 5 short questions of 2 marks each + 1 case question of 10 marks" required></textarea>
+          <label for="formatInput">Question pattern *</label>
+          <textarea class="cia-textarea" id="formatInput" placeholder="e.g. 5 questions of 2 marks + 1 case of 10 marks" required></textarea>
         </div>
 
-        <div class="cia-field">
-          <label for="notesInput">Syllabus Unit / Notes</label>
-          <textarea class="cia-textarea" id="notesInput" placeholder="Paste syllabus topics, key frameworks, or case notes..."></textarea>
-        </div>
+        <details class="more-options">
+          <summary>More options</summary>
 
-        <label class="cia-check-row">
-          <input type="checkbox" id="studentOnlyCheck" />
-          <span>Student-only copy (leave out FACULTY ONLY answer key)</span>
-        </label>
+          <div class="cia-field">
+            <label for="deptInput">Department and college</label>
+            <input class="cia-input" id="deptInput" type="text" placeholder="e.g. Dept. of Commerce, ABC College" />
+            <span class="field-hint">Printed at the top of the PDF and Word file.</span>
+          </div>
 
-        <button class="cia-primary-btn" id="generateBtn" type="submit">Generate question paper</button>
+          <div class="cia-field">
+            <label for="notesInput">Syllabus notes</label>
+            <textarea class="cia-textarea" id="notesInput" placeholder="Topics, frameworks or case notes to cover"></textarea>
+          </div>
+
+          <label class="cia-check-row">
+            <input type="checkbox" id="studentOnlyCheck" />
+            <span>Student copy only (no answer key)</span>
+          </label>
+        </details>
+
+        <button class="cia-primary-btn" id="generateBtn" type="submit">Generate paper</button>
       </form>
 
-      <!-- Right: Output & Follow-up -->
+      <!-- Right: output and follow-up -->
       <section class="cia-card cia-output-card">
         <div class="cia-output-toolbar">
-          <span class="cia-card-title" style="margin-bottom:0;">Generated Paper &amp; Answer Key</span>
+          <span class="cia-card-title">Paper and answer key</span>
           <div class="cia-toolbar-actions">
-            <button class="cia-mini-btn" id="copyStudentBtn" type="button" disabled>Copy Student Paper</button>
-            <button class="cia-mini-btn" id="copyFullBtn" type="button" disabled>Copy Full Output</button>
-            <button class="cia-mini-btn" id="downloadPdfBtn" type="button" disabled>Download PDF</button>
-            <button class="cia-mini-btn" id="wordStudentBtn" type="button" disabled title="Editable Word file: question paper only">Word: Student Paper</button>
-            <button class="cia-mini-btn" id="wordKeyBtn" type="button" disabled title="Editable Word file: question paper plus FACULTY ONLY answer key on a new page">Word: With Answer Key</button>
+            <div class="cia-btn-group">
+              <button class="cia-mini-btn" id="copyStudentBtn" type="button" disabled title="Copy the student paper only">Copy paper</button>
+              <button class="cia-mini-btn" id="copyFullBtn" type="button" disabled title="Copy the paper and the answer key">Copy all</button>
+            </div>
+            <div class="cia-btn-group" role="group" aria-label="Export">
+              <span class="cia-group-label">Export</span>
+              <button class="cia-mini-btn" id="downloadPdfBtn" type="button" disabled title="PDF with the answer key on a separate page">PDF</button>
+              <button class="cia-mini-btn" id="wordStudentBtn" type="button" disabled title="Editable Word file: question paper only">Word</button>
+              <button class="cia-mini-btn" id="wordKeyBtn" type="button" disabled title="Editable Word file: question paper plus FACULTY ONLY answer key on a new page">Word (with key)</button>
+            </div>
           </div>
         </div>
 
         <div class="cia-thread" id="ciaThread">
           <div class="cia-empty" id="ciaEmptyState">
-            <strong>Ready to set your paper</strong>
-            Fill in the course, unit, COs, total marks, duration, and format on the left, then click <em>Generate question paper</em>.
+            <strong>No paper yet</strong>
+            Fill in the details, then click Generate paper.
           </div>
         </div>
 
         <form class="cia-followup" id="followupForm">
           <input
             class="cia-input"
-            id="followupInput"
+            id="followupInput" aria-label="Ask for changes to the paper"
             type="text"
-            placeholder="Ask for an alternate set, a matching quiz, or adjustments..."
+            placeholder="Ask for changes, e.g. an alternate set"
             autocomplete="off"
           />
           <button id="followupBtn" type="submit">Send</button>
@@ -437,7 +194,7 @@
       function setBusy(isBusy) {
         generateBtn.disabled = isBusy;
         followupBtn.disabled = isBusy;
-        generateBtn.textContent = isBusy ? "Generating..." : "Generate question paper";
+        generateBtn.textContent = isBusy ? "Generating..." : "Generate paper";
       }
 
       function updateExportButtons() {
@@ -453,7 +210,18 @@
         if (ciaEmptyState) ciaEmptyState.classList.add("hidden");
         const div = document.createElement("div");
         div.className = `cia-msg ${role}`;
-        div.textContent = text;
+        if (role === "assistant" && window.SterlingMarkdown) {
+          const parts = String(text || "").split(/---\s*FACULTY ONLY[^\n]*/i);
+          if (parts.length > 1) {
+            div.innerHTML = SterlingMarkdown.render(parts[0]) +
+              '<div class="cia-key-divider">Faculty Only · Answer Key &amp; Marking Scheme</div>' +
+              SterlingMarkdown.render(parts.slice(1).join("\n\n"));
+          } else {
+            div.innerHTML = SterlingMarkdown.render(text);
+          }
+        } else {
+          div.textContent = text;
+        }
         ciaThread.appendChild(div);
         ciaThread.scrollTop = ciaThread.scrollHeight;
       }
@@ -673,7 +441,7 @@
 
         if (window.jspdf && window.jspdf.jsPDF && typeof window.jspdf.jsPDF.API.autoTable === "function") {
           const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({ unit: "pt", format: "a4" });
+          const doc = (window.SterlingPDF && SterlingPDF.create()) || new jsPDF({ unit: "pt", format: "a4" }); // page size from My settings
           const pageWidth = doc.internal.pageSize.getWidth();
           const pageHeight = doc.internal.pageSize.getHeight();
           const margin = 40;
@@ -683,12 +451,15 @@
           const studentPart = parts[0] || "";
           const facultyPart = parts.length > 1 ? parts.slice(1).join("\n") : "";
 
-          // 1. Centered College Exam Header
-          let y = 46;
+          // 1. College letterhead, then the centered exam header
+          let y = window.SterlingPDF ? SterlingPDF.letterhead(doc, { minY: 46, margin }) : 46;
+          const lhCollege = (((window.SterlingPDF && SterlingPDF.branding()) || {}).college || "").trim().toLowerCase();
           doc.setFont("times", "bold");
           doc.setFontSize(14);
-          doc.text(dept, pageWidth / 2, y, { align: "center" });
-          y += 18;
+          if (!(y !== 46 && lhCollege && dept.trim().toLowerCase() === lhCollege)) { // don't repeat the college name
+            doc.text(dept, pageWidth / 2, y, { align: "center" });
+            y += 18;
+          }
 
           doc.setFontSize(11.5);
           doc.text("Continuous Internal Assessment (CIA)", pageWidth / 2, y, { align: "center" });
@@ -825,6 +596,7 @@
             }
           }
 
+          if (window.SterlingPDF) SterlingPDF.finish(doc, { margin });
           doc.save(`${fileSlug}-cia.pdf`);
           return;
         }
